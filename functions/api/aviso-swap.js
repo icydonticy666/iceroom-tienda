@@ -79,7 +79,7 @@ async function crearCupon(env) {
   const detalle = (await res.text()).slice(0, 400);
   if (!res.ok) {
     console.error(JSON.stringify({ aviso_cupon_error: res.status, detalle }));
-    return json({ error: `Payhip respondió ${res.status}`, detalle }, 502);
+    return json({ error: `Payhip respondió ${res.status}`, detalle }, 424);
   }
   return json({ modo: "cupon", creado: OFERTA.cuponPayhip, detalle });
 }
@@ -130,7 +130,8 @@ export async function onRequestPost({ request, env }) {
   if (!res.ok) {
     const detalle = (await res.text()).slice(0, 300);
     console.error(JSON.stringify({ aviso_swap_error: res.status, detalle }));
-    return json({ error: `Resend respondió ${res.status}`, detalle }, 502);
+    // 424 y no 502: Cloudflare reemplaza los 502 por su propia página y se perdía el motivo de Resend
+    return json({ error: `Resend respondió ${res.status}`, detalle }, 424);
   }
   if (modo === "enviar") {
     const marcar = db.prepare(`UPDATE ${TABLA_AVISO} SET enviado = ?2 WHERE email = ?1`);
