@@ -34,16 +34,18 @@ export const USD_CENTS = {
 // Se apaga al separar swap Free de swap Pro el 27-oct-2026. Las rutas estables se
 // conservan para no romper los correos ni las descargas entregadas anteriormente.
 // Las descargas son las del repo público icydonticy666/swap-releases (swap se actualiza solo).
-const SWAP_RELEASE = 'https://github.com/icydonticy666/swap-releases/releases/download/v0.12.1/';
+// 28-nov-2026: 0.13.3 (la 0.12.1 no podía entrar a la cuenta en Mac ni en muchos Windows: «Sin conexión»).
+const SWAP_VERSION = '0.13.3';
+const SWAP_RELEASE = `https://github.com/icydonticy666/swap-releases/releases/download/v${SWAP_VERSION}/`;
 export const SWAP_GIFT = {
   enabled: false,
   startsAt: '2026-10-25T03:00:00.000Z',
   endsAt: '',
-  version: '0.12.1',
+  version: SWAP_VERSION,
   downloads: {
-    windows: SWAP_RELEASE + 'swap-0.12.1-windows-instalador.exe',
-    macSilicon: SWAP_RELEASE + 'swap-0.12.1-mac-apple-silicon.dmg',
-    macIntel: SWAP_RELEASE + 'swap-0.12.1-mac-intel.dmg',
+    windows: SWAP_RELEASE + `swap-${SWAP_VERSION}-windows-instalador.exe`,
+    macSilicon: SWAP_RELEASE + `swap-${SWAP_VERSION}-mac-apple-silicon.dmg`,
+    macIntel: SWAP_RELEASE + `swap-${SWAP_VERSION}-mac-intel.dmg`,
   },
 };
 
