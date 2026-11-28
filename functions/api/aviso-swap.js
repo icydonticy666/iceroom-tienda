@@ -33,14 +33,18 @@ function autorizado(request, env) {
   return clave.length >= 32 && igual(enviado, clave);
 }
 
-export const asunto = (oferta) => oferta ? "Ya puedes volver a entrar a swap (y una oferta para ti)" : "Ya puedes volver a entrar a swap";
+// El asunto y el texto evitan precios, símbolos de moneda y palabras de promoción («oferta», «descuento»):
+// con eso Gmail lo mandaba a Promociones (28-nov). El precio y el pago viven en la página del enlace ?pro.
+export const asunto = () => "Ya puedes volver a entrar a swap";
 
 const usd = (c) => (c / 100).toFixed(2);
 
 export function texto(enlace, oferta) {
   const parteOferta = oferta ? `
 
-Y como usas swap gratis, te dejo una oferta solo para ti: SWAP Pro a US$${usd(OFERTA.usd)} (normal US$${usd(OFERTA.antesUsd)}), o $${OFERTA.clp.toLocaleString("es-CL")} pagando en pesos, hasta ${OFERTA.venceTexto}. Pro suma Presets (tus cadenas de Ableton como presets de FL Studio) y Sesión (pasa sesiones completas entre Ableton y FL con plugins, envíos y buses). Se compra desde el mismo enlace.` : "";
+Como usas la versión Free, también te dejé reservado el paso a SWAP Pro con un precio especial, solo para ti y hasta ${OFERTA.venceTexto}. Pro suma Presets (tus cadenas de Ableton como presets de FL Studio) y Sesión (pasas sesiones completas entre Ableton y FL con plugins, envíos y buses). Lo activas aquí, con pago en pesos o con PayPal:
+
+${enlace}?pro` : "";
   return `Hola,
 
 Te escribo porque bajaste swap. Si al abrirlo te aparecía "Sin conexión con el servidor de swap", el problema era nuestro, no de tu internet, y ya lo arreglamos en la versión ${SWAP_GIFT.version}.
@@ -57,7 +61,7 @@ Saludos,
 iceroom
 
 --
-iceroom · iceroom.cl · Te escribimos porque bajaste swap con este correo. Si no quieres recibir más correos nuestros, responde «no más» y te sacamos de la lista.`;
+iceroom · iceroom.cl · Te escribo porque bajaste swap con este correo. Si no quieres que te escriba más, respóndeme «no más».`;
 }
 
 async function crearCupon(env) {

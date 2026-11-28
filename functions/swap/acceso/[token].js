@@ -58,7 +58,7 @@ function bloqueOferta(fila, token, error = "") {
 <li><b>Sesión:</b> pasa sesiones completas entre Ableton y FL con plugins, envíos y buses.</li>
 <li>Pago único, para siempre. Se activa solo en el correo con el que pagas.</li></ul>
 <div class="sa-pagar">
-<form method="post" action="/swap/acceso/${esc(token)}#pro"><input type="email" name="email" required value="${esc(fila.email)}" aria-label="Correo de tu cuenta de swap">
+<form method="post" action="/swap/acceso/${esc(token)}?pro#pro"><input type="email" name="email" required value="${esc(fila.email)}" aria-label="Correo de tu cuenta de swap">
 <button class="pj-btn" type="submit">Pagar ${clp(OFERTA.clp)} · Webpay o tarjeta</button></form>
 <a class="pj-btn pj-btn-ghost" href="${esc(OFERTA.payhip)}" target="_blank" rel="noopener">Pagar US$${usd(OFERTA.usd)} con PayPal ↗</a>
 <p class="pj-sub" style="margin:0">Con PayPal, en Payhip escribe el cupón <span class="sa-cupon">${esc(OFERTA.cuponPayhip)}</span> y usa el correo de tu cuenta de swap.</p>
@@ -77,7 +77,10 @@ async function vista(fila, token, request, env, error = "") {
   const filas = await Promise.all(opciones.map(async ([os, nombre, detalle]) =>
     `<li${os === tuyo ? ' class="sa-tuyo"' : ""}><span><b>${esc(nombre)}</b><small>${esc(detalle)}</small></span>
 <a class="pj-btn" href="${esc(await enlaceFirmado(env.ORDER_SECRET, os))}">Descargar</a></li>`));
-  return new Response(pagina(`swap ${SWAP_GIFT.version}`, `<section class="pj-card">
+  // ?pro (el segundo enlace del correo): SWAP Pro y su pago primero, la descarga después
+  const proPrimero = new URL(request.url).searchParams.has("pro") && fila.oferta && ofertaVigente();
+  const oferta = bloqueOferta(fila, token, error);
+  return new Response(pagina(proPrimero ? "SWAP Pro" : `swap ${SWAP_GIFT.version}`, `${proPrimero ? oferta : ""}<section class="pj-card"${proPrimero ? ' style="margin-top:18px"' : ""}>
 <p class="pj-kicker">Tu descarga</p>
 <h1>swap ${esc(SWAP_GIFT.version)}</h1>
 <p class="pj-sub">Esta versión arregla el error «Sin conexión con el servidor de swap». Instálala encima de la que tienes.</p>
@@ -88,7 +91,7 @@ async function vista(fila, token, request, env, error = "") {
 <li>Desde esta versión, las actualizaciones te llegan solas.</li>
 </ol>
 <p class="pj-sub" style="margin-top:16px">¿Windows dice «Windows protegió su PC»? Elige «Más información» y luego «Ejecutar de todas formas». Ayuda: <a href="/swap-ayuda">iceroom.cl/swap-ayuda</a></p>
-</section>${bloqueOferta(fila, token, error)}`), { status: error ? 400 : 200, headers: CABECERAS });
+</section>${proPrimero ? "" : oferta}`), { status: error ? 400 : 200, headers: CABECERAS });
 }
 
 export async function onRequestGet({ params, request, env }) {
