@@ -34,6 +34,7 @@ export async function onRequestPost({ request, env }) {
     }, body?.offer);
   } catch (error) {
     if (error?.message === 'coupon-cyber-active') return json({ error: 'El 50% de la promo ya está aplicado. No es acumulable con otros cupones.' }, 400);
+    if (error?.message === "offer-personal") return json({ error: "Esta oferta es personal: ábrela desde el enlace de tu correo." }, 400);
     if (String(error?.message || "").startsWith("coupon-") || error?.message === "offer-no-coupon") return json({ error: "Esta oferta ya tiene aplicado el descuento máximo." }, 400);
     return json({ error: "No se pudo preparar el descuento." }, 503);
   }

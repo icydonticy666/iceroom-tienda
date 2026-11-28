@@ -88,11 +88,23 @@ export const DIRECT_OFFERS = {
     usd: 1499,
     endsAt: "2026-10-26T02:59:00.000Z",
   },
+  // SWAP Pro a $4.990 (US$4.99) para quienes tienen swap Free y recibieron el aviso de la 0.13.3 (aprobado el
+  // 28-nov-2026). Personal: el código es «swap-pro-aviso.<token>» y createIntent valida el token contra el aviso.
+  "swap-pro-aviso": {
+    product: "0xES9",
+    clp: 4990,
+    usd: 499,
+    endsAt: "2026-12-08T02:59:00.000Z",
+    personal: true,
+  },
 };
 
 export function directOffer(product, code, now = new Date()) {
-  const offer = DIRECT_OFFERS[String(code || "")];
+  const texto = String(code || "");
+  // las ofertas personales llevan el token después del punto: «código.token»
+  const offer = DIRECT_OFFERS[texto] || (DIRECT_OFFERS[texto.split(".")[0]]?.personal ? DIRECT_OFFERS[texto.split(".")[0]] : null);
   if (!offer || offer.product !== product?.key || Number(now) >= Date.parse(offer.endsAt)) return null;
+  if (offer.personal && texto === texto.split(".")[0]) return null;  // sin token no hay oferta personal
   return offer;
 }
 

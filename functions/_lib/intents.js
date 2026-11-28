@@ -3,6 +3,7 @@ import { couponQuote, normalizeCoupon } from "./discounts.js";
 import { randomClaim } from "./http.js";
 import { reserveLimitedCoupon, settleCouponReservation } from "./coupon-reservations.js";
 import { swapProductReady } from './swap-commerce.js';
+import { filaDeToken, tokenDeOferta } from './aviso-swap.js';
 
 export function requireDb(env) {
   if (!env.PAYMENTS_DB) throw new Error("payment-db-missing");
@@ -47,6 +48,8 @@ export async function createIntent(env, productKey, provider, email = "", rawCou
   const claim = randomClaim();
   const linkedOffer = directOffer(product, rawOffer);
   if (linkedOffer && normalizeCoupon(rawCoupon)) throw new Error("offer-no-coupon");
+  // oferta personal (aviso de swap): solo con un token que se mandó por correo y sigue vigente
+  if (linkedOffer?.personal && !await filaDeToken(env, tokenDeOferta(rawOffer))) throw new Error("offer-personal");
   const baseAmount = await currentPrice(env, product, rawOffer);
   const coupon = normalizeCoupon(rawCoupon);
   const quote = coupon ? await couponQuote(env, product, coupon, baseAmount) : null;
