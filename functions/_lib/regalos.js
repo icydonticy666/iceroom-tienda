@@ -19,10 +19,11 @@ export const ARCHIVOS = {
   "grip-mac": { r2: "pritti-20261120/Pritti-Grip-Mac.zip", nombre: "Pritti Grip (beta)", so: "Mac" },
   "eco-win": { r2: "pritti-20261120/Pritti-Eco-Delay-WIN.rar", nombre: "Pritti Eco Delay", so: "Windows" },
   "eco-mac": { r2: "pritti-20261120/Pritti-Eco-Delay-Mac.zip", nombre: "Pritti Eco Delay", so: "Mac" },
-  // Todo en un archivo (24-nov-2026): SWAP 0.12.1 + los 5 Pritti del 20-nov + LEEME. Un solo .zip evita los
+  // Todo en un archivo (24-nov-2026): SWAP + los 5 Pritti del 20-nov + LEEME. Un solo .zip evita los
   // bloqueos de Chrome con instaladores sueltos. Rehacer el .zip al sacar versiones nuevas.
-  "pack-win": { r2: "acceso-productor/iceroom-acceso-productor-Windows.zip", nombre: "Todo para Windows", so: "SWAP + 5 plugins Pritti · .zip · 39 MB" },
-  "pack-mac": { r2: "acceso-productor/iceroom-acceso-productor-Mac.zip", nombre: "Todo para Mac", so: "SWAP (Apple Silicon e Intel) + 5 plugins Pritti · .zip · 90 MB" },
+  // 28-nov-2026: SWAP 0.12.1 → 0.13.3 (la 0.12.1 no podía entrar a la cuenta en Mac ni en muchos Windows).
+  "pack-win": { r2: "acceso-productor/iceroom-acceso-productor-Windows.zip", nombre: "Todo para Windows", so: "SWAP + 5 plugins Pritti · .zip · 46 MB" },
+  "pack-mac": { r2: "acceso-productor/iceroom-acceso-productor-Mac.zip", nombre: "Todo para Mac", so: "SWAP (Apple Silicon e Intel) + 5 plugins Pritti · .zip · 111 MB" },
 };
 
 const PRITTI_FULL = ["vocals-win", "vocals-mac", "backroom-win", "backroom-mac", "eco-win", "eco-mac", "grip-win", "grip-mac", "riri-win", "riri-mac"];
