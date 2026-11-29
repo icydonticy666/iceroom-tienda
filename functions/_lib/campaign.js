@@ -35,7 +35,8 @@ export const USD_CENTS = {
 // conservan para no romper los correos ni las descargas entregadas anteriormente.
 // Las descargas son las del repo público icydonticy666/swap-releases (swap se actualiza solo).
 // 28-nov-2026: 0.13.3 (la 0.12.1 no podía entrar a la cuenta en Mac ni en muchos Windows: «Sin conexión»).
-const SWAP_VERSION = '0.13.3';
+// 29-nov-2026: 0.13.4 (servidor de cuentas en cuenta.iceroom.cl con respaldo workers.dev).
+const SWAP_VERSION = '0.13.4';
 const SWAP_RELEASE = `https://github.com/icydonticy666/swap-releases/releases/download/v${SWAP_VERSION}/`;
 export const SWAP_GIFT = {
   enabled: false,
