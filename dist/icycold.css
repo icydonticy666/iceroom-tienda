@@ -193,6 +193,15 @@ h1,h2,h3{margin:0;font-weight:700}
 .ic-tracks em{font-style:normal;margin-left:auto;font-size:12px;color:var(--text-3);text-align:right}
 .ic-tracks em:empty{display:none}
 
+/* Beats del catálogo (Samply), debajo de los planes */
+.ic-beats{display:grid;grid-template-columns:.8fr 1.2fr;gap:20px 32px;align-items:center;margin-top:16px;padding:22px;border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2)}
+.ic-beats[hidden]{display:none}
+.ic-beats>*{min-width:0}
+.ic-beats h3{font:800 clamp(24px,2.6vw,32px)/1 var(--display);text-transform:uppercase;letter-spacing:.01em;margin-top:8px}
+.ic-beats .ic-pl-embed{margin:0}
+.ic-samply{display:block;width:100%;height:420px;border:0;border-radius:12px;background:var(--bg)}
+@media (max-width:860px){.ic-beats{grid-template-columns:1fr}}
+
 /* Playlist de producciones */
 .ic-playlist{display:grid;grid-template-columns:180px 1fr;gap:0 24px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
 .ic-playlist h3{font:800 clamp(26px,3vw,36px)/1 var(--display);text-transform:uppercase;letter-spacing:.01em}

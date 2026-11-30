@@ -115,6 +115,16 @@
   }
 
   // Playlist de producciones: Spotify y Apple Music se incrustan; cualquier otro link se muestra como botón.
+  // Beats del catálogo (Samply): samply.app/p/<id> → reproductor samply.app/embed/<id>. Sin link, la sección queda oculta.
+  const bt = $("#beats"), sa = (bt?.dataset.samply || "").trim().match(/^https:\/\/samply\.app\/(?:p|embed)\/([A-Za-z0-9_-]+)/);
+  if (bt && sa) {
+    const f = document.createElement("iframe");
+    Object.assign(f, { src: `https://samply.app/embed/${sa[1]}`, loading: "lazy", title: "Beats del catálogo de icycold" });
+    f.className = "ic-samply";
+    $(".ic-pl-embed", bt).append(f);
+    bt.hidden = false;
+  }
+
   const pl = $("#playlist"), plUrl = (pl?.dataset.playlist || "").trim();
   if (pl && /^https:\/\//.test(plUrl)) {
     const caja = $(".ic-pl-embed", pl), sp = plUrl.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/([A-Za-z0-9]+)/);
