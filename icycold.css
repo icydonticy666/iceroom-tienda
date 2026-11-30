@@ -67,6 +67,48 @@ h1,h2,h3{margin:0;font-weight:700}
 .ic-head h2,.ic-apply h2{font:700 clamp(30px,4vw,50px)/1.02 var(--body);letter-spacing:-.045em;margin-top:10px}
 .ic-head-row{display:flex;justify-content:space-between;align-items:end;gap:20px 32px;flex-wrap:wrap}
 
+/* Checkout del link de pago personal (?pagar=…): oculta la parte de venta y deja experiencia y dudas como respaldo */
+.ic-checkout[hidden]{display:none}
+.ic-modo-pago .ic-hero,.ic-modo-pago #idea,.ic-modo-pago #membresias,.ic-modo-pago #postular,.ic-modo-pago .ic-final,.ic-modo-pago .ic-bar,.ic-modo-pago .ic-nav,.ic-modo-pago .ic-top>.ic-btn{display:none!important}
+.ic-checkout{padding-top:clamp(28px,4vw,56px)}
+.ck-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:start}
+.ck-grid>*{min-width:0}
+.ck-card{display:flex;flex-direction:column;gap:16px;padding:clamp(20px,3vw,30px);border:1px solid var(--line);border-radius:22px;background:var(--bg-2)}
+.ck-step{display:flex;align-items:center;gap:12px}
+.ck-step span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--line-2);font:600 12px/1 var(--body);color:var(--text-2)}
+.ck-step h3{font:800 22px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.ck-datos{margin:0 0 6px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ck-datos div{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
+.ck-datos dt{font-size:11px;color:var(--text-3);letter-spacing:.08em;text-transform:uppercase}
+.ck-datos dd{margin:4px 0 0;font-size:15px;overflow-wrap:anywhere}
+.ck-metodo{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--text);border-radius:14px;background:#ffffff08;cursor:pointer}
+.ck-metodo input{accent-color:var(--text);margin:0;width:18px;height:18px;flex:none}
+.ck-metodo span{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ck-metodo b{font-size:15px}
+.ck-metodo small{font-size:12px;color:var(--text-3)}
+.ck-metodo em{font-style:normal;font-size:11px;color:var(--ice);border:1px solid var(--ice-line);border-radius:999px;padding:5px 9px;white-space:nowrap}
+.ck-trust{list-style:none;margin:0;padding:14px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-2)}
+.ck-trust li{display:flex;gap:9px}
+.ck-trust li::before{content:"";flex:none;width:12px;height:7px;margin-top:5px;border-left:1.5px solid var(--ice);border-bottom:1.5px solid var(--ice);transform:rotate(-45deg)}
+.ck-resumen{position:sticky;top:96px}
+.ck-resumen h3{font:800 30px/.95 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.ck-resumen .ic-inc{flex:none}
+.ck-totales{margin:0;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.ck-totales div{display:flex;justify-content:space-between;gap:12px;color:var(--text-2)}
+.ck-totales dd{margin:0;font-variant-numeric:tabular-nums;color:var(--text)}
+.ck-totales .ck-hoy{padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--text);font-weight:600}
+.ck-totales .ck-hoy dd{font:800 34px/1 var(--display);letter-spacing:.01em}
+.ck-resumen .ic-note{margin:0}
+@media (max-width:860px){
+  .ck-grid{grid-template-columns:1fr}
+  .ck-resumen{position:static;order:-1}
+}
+@media (max-width:560px){
+  .ck-datos{grid-template-columns:1fr}
+  .ck-metodo{flex-wrap:wrap}
+  .ck-metodo em{margin-left:30px}
+}
+
 /* La idea: por qué nace y por qué se postula */
 .ic-idea-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
 .ic-idea-grid>div{padding:22px 24px 4px 0}

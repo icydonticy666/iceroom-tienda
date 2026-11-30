@@ -153,9 +153,9 @@
   }
 
   // Vuelta del pago con Flow (/api/icycold-flow-tarjeta redirige con ?pago=…)
-  const listo = $("#ic-done"), cajaPago = $("#ic-pago");
+  const listo = $("#ic-done");
   function mostrarListo(indice, titulo, texto) {
-    form.hidden = true; cajaPago.hidden = true;
+    form.hidden = true;
     listo.querySelector(".ic-index").textContent = indice;
     listo.querySelector("h2").textContent = titulo;
     listo.querySelector(".ic-sub").textContent = texto;
@@ -178,21 +178,40 @@
 
   // Link de pago personal (llega por correo cuando icycold acepta la postulación): ?pagar=<id>.<firma>
   const linkPago = params.get("pagar");
+  // Qué incluye cada plan, para el resumen del checkout (mismo texto que las tarjetas).
+  function incluye(clave) {
+    const [base, n, s] = clave.split("-");
+    const items = [n === "2" ? "2 canciones al mes" : "1 canción al mes"];
+    if (base === "catalogo") items.push("Un beat de mi catálogo, adaptado a tu canción");
+    if (base === "medida") items.push("Un beat hecho desde cero para ti", "Sesión en estudio por canción", "Dirección artística");
+    if (s === "s") items.push("Sesión en estudio de 2 h al mes · Santiago");
+    if (base !== "medida") items.push("Edición vocal");
+    items.push("Mezcla y master");
+    return items;
+  }
   if (linkPago) {
-    form.hidden = true; cajaPago.hidden = false;
-    const msg = $("#ic-pago-msg"), boton = $("#ic-pago-btn"), sum = $("#ic-pago-sum");
-    boton.disabled = true; msg.textContent = "Revisando tu link…";
-    requestAnimationFrame(() => $("#postular").scrollIntoView());
+    document.documentElement.classList.add("ic-modo-pago");
+    const ck = $("#checkout"); ck.hidden = false;
+    const msg = $("#ic-pago-msg"), boton = $("#ic-pago-btn");
+    const error = (t) => { msg.className = "ic-msg error"; msg.textContent = t; boton.textContent = "Pago no disponible"; };
+    msg.textContent = "Revisando tu link…";
+    scrollTo(0, 0);
     fetch(`/api/icycold-suscribir?p=${encodeURIComponent(linkPago)}`, { cache: "no-store" }).then((r) => r.json()).then((j) => {
-      if (!j.valido) { msg.className = "ic-msg error"; msg.textContent = "Este link de pago no es válido o ya no está activo. Escríbenos a soporte@iceroom.cl."; return; }
-      if (!j.directo) { msg.className = "ic-msg error"; msg.textContent = "El pago con tarjeta no está disponible en este momento. Escríbenos a soporte@iceroom.cl."; return; }
-      $("#ic-pago-titulo").textContent = `Hola ${j.nombre}, paga tu primer mes`;
-      const b = document.createElement("b"); b.textContent = j.plan;
-      const s = document.createElement("s"); s.textContent = clp(j.precio);
-      sum.replaceChildren(b, s, `${clp(j.primerMes)} el primer mes · luego ${clp(j.precio)} / mes`);
-      boton.textContent = `Pagar ${clp(j.primerMes)} y empezar`;
+      if (!j.valido) return error("Este link de pago no es válido o ya no está activo. Escríbenos a soporte@iceroom.cl.");
+      $("#ck-titulo").textContent = `${j.nombre}, tu cupo está listo.`;
+      $("#ck-nombre").textContent = j.nombre;
+      $("#ck-email").textContent = j.email;
+      $("#ck-plan").textContent = j.plan;
+      $("#ck-inc").replaceChildren(...incluye(j.clave || "").map((t) => Object.assign(document.createElement("li"), { textContent: t })));
+      $("#ck-mensual").textContent = `${clp(j.precio)} / mes`;
+      $("#ck-hoy").textContent = clp(j.primerMes);
+      const prox = new Date(); prox.setMonth(prox.getMonth() + 1);
+      $("#ck-prox-l").textContent = `Desde el ${prox.toLocaleDateString("es-CL", { day: "numeric", month: "long" })}`;
+      $("#ck-prox").textContent = `${clp(j.precio)} / mes`;
+      if (!j.directo) return error("El pago con tarjeta no está disponible en este momento. Escríbenos a soporte@iceroom.cl.");
+      boton.textContent = `Pagar ${clp(j.primerMes)}`;
       boton.disabled = false; msg.textContent = "";
-    }).catch(() => { msg.className = "ic-msg error"; msg.textContent = "No pudimos revisar tu link. Recarga la página."; });
+    }).catch(() => error("No pudimos revisar tu link. Recarga la página."));
     boton.addEventListener("click", async () => {
       boton.disabled = true; msg.className = "ic-msg"; msg.textContent = "Conectando con Flow…";
       try {

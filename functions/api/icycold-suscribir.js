@@ -10,7 +10,10 @@ export async function onRequestGet({ request, env }) {
   const p = await postulacionPorLink(env, valor).catch(() => null);
   if (!p) return json({ directo, valido: false });
   const plan = PLANES[p.plan];
-  return json({ directo, valido: true, nombre: p.nombre, plan: plan.nombre, precio: plan.cl, primerMes: plan.cl - DESCUENTO_PRIMER_MES });
+  // El correo va enmascarado: si el link se reenvía, no expone el correo completo.
+  const [u, dom = ""] = String(p.email).split("@");
+  const email = `${u.slice(0, 2)}${"•".repeat(Math.max(2, Math.min(6, u.length - 2)))}@${dom}`;
+  return json({ directo, valido: true, nombre: p.nombre, email, clave: p.plan, plan: plan.nombre, precio: plan.cl, primerMes: plan.cl - DESCUENTO_PRIMER_MES });
 }
 
 // Pago de una membresía ICYCOLD en Chile (Flow): devuelve la URL para registrar la tarjeta.

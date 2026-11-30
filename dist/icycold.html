@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/icycold.css?v=20261130b">
+<link rel="stylesheet" href="/icycold.css?v=20261130c">
 </head>
 <body>
 <a href="#contenido" class="ic-skip">Ir al contenido</a>
@@ -41,6 +41,48 @@
 </header>
 
 <main id="contenido">
+  <!-- Checkout: solo se ve al abrir el link de pago personal (?pagar=…) que llega al ser aceptado. -->
+  <section class="ic-section ic-checkout" id="checkout" hidden>
+    <header class="ic-head">
+      <p class="ic-index">Checkout · tu cupo está reservado</p>
+      <h2 id="ck-titulo">Paga tu primer mes y partimos.</h2>
+    </header>
+    <div class="ck-grid">
+      <div class="ck-card">
+        <div class="ck-step"><span>1</span><h3>Tus datos</h3></div>
+        <dl class="ck-datos">
+          <div><dt>Nombre</dt><dd id="ck-nombre">—</dd></div>
+          <div><dt>Correo</dt><dd id="ck-email">—</dd></div>
+        </dl>
+        <div class="ck-step"><span>2</span><h3>Medio de pago</h3></div>
+        <label class="ck-metodo">
+          <input type="radio" name="ck-metodo" value="flow" checked>
+          <span><b>Tarjeta de crédito o débito</b><small>Webpay vía Flow · Visa y Mastercard</small></span>
+          <em>Cobro mensual automático</em>
+        </label>
+        <button class="ic-btn ic-btn-wide" type="button" id="ic-pago-btn" disabled>Pagar</button>
+        <p class="ic-msg" id="ic-pago-msg" role="status" aria-live="polite"></p>
+        <ul class="ck-trust">
+          <li>Pagas en la página segura de Flow: tu tarjeta no pasa por iceroom.</li>
+          <li>Garantía: si en 48 horas vemos que no calzamos, te devuelvo el 100%.</li>
+          <li>Cancelas cuando quieras respondiendo el correo de bienvenida.</li>
+        </ul>
+      </div>
+      <aside class="ck-card ck-resumen" aria-label="Resumen de tu membresía">
+        <p class="ic-tag">Tu membresía</p>
+        <h3 id="ck-plan">—</h3>
+        <ul class="ic-inc" id="ck-inc"></ul>
+        <dl class="ck-totales">
+          <div><dt>Precio mensual</dt><dd id="ck-mensual">—</dd></div>
+          <div><dt>Descuento primer mes</dt><dd>−$10.000</dd></div>
+          <div class="ck-hoy"><dt>Hoy pagas</dt><dd id="ck-hoy">—</dd></div>
+          <div><dt id="ck-prox-l">Desde el próximo mes</dt><dd id="ck-prox">—</dd></div>
+        </dl>
+        <p class="ic-note">Precio fundador: lo mantienes mientras tu membresía siga activa.</p>
+      </aside>
+    </div>
+  </section>
+
   <section class="ic-hero">
     <div class="ic-hero-text">
       <p class="ic-kicker">Membresías de producción · Santiago, Chile</p>
@@ -193,14 +235,6 @@
         <li><b>04</b><div><h3>Una canción al mes</h3><p>Trabajamos tu canción del mes. Desde el segundo mes se cobra solo, y cancelas cuando quieras.</p></div></li>
       </ol>
     </div>
-    <div class="ic-form" id="ic-pago" hidden>
-      <p class="ic-index">Tu cupo está reservado</p>
-      <p class="ic-form-title" id="ic-pago-titulo">Paga tu primer mes</p>
-      <div class="ic-sum" id="ic-pago-sum" aria-live="polite"></div>
-      <button class="ic-btn ic-btn-wide" type="button" id="ic-pago-btn">Pagar y empezar</button>
-      <p class="ic-msg" id="ic-pago-msg" role="status" aria-live="polite"></p>
-      <p class="ic-fine">Pago con tarjeta vía Flow. Desde el segundo mes se cobra el precio normal cada mes, hasta que canceles. Garantía: si tu proyecto no calza, te devuelvo el 100% dentro de 48 horas.</p>
-    </div>
     <form class="ic-form" id="ic-form" novalidate>
       <p class="ic-form-title">Postula a ICYCOLD</p>
       <fieldset class="ic-region">
@@ -258,6 +292,6 @@
   <nav aria-label="Enlaces"><a href="/">Tienda iceroom</a><a href="https://www.instagram.com/icycoldcl/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="mailto:soporte@iceroom.cl">soporte@iceroom.cl</a></nav>
 </footer>
 
-<script src="/icycold.js?v=20261130b" defer></script>
+<script src="/icycold.js?v=20261130c" defer></script>
 </body>
 </html>
