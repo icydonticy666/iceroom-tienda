@@ -88,6 +88,7 @@
     const radio = form.querySelector(`input[name=region][value=${region}]`);
     if (radio) radio.checked = true;
     pintarTarjetas();
+    if (typeof pintarBeats === "function") pintarBeats();
     llenarPlanes(plan);
   }
 
@@ -115,14 +116,193 @@
   }
 
   // Playlist de producciones: Spotify y Apple Music se incrustan; cualquier otro link se muestra como botón.
-  // Beats del catálogo (Samply): samply.app/p/<id> → reproductor samply.app/embed/<id>. Sin link, la sección queda oculta.
-  const bt = $("#beats"), sa = (bt?.dataset.samply || "").trim().match(/^https:\/\/samply\.app\/(?:p|embed)\/([A-Za-z0-9_-]+)/);
-  if (bt && sa) {
-    const f = document.createElement("iframe");
-    Object.assign(f, { src: `https://samply.app/embed/${sa[1]}`, loading: "lazy", title: "Beats del catálogo de icycold" });
-    f.className = "ic-samply";
-    $(".ic-pl-embed", bt).append(f);
-    bt.hidden = false;
+  // Catálogo de beats (/api/beats), con el estilo del reproductor de Samply. Sin acceso, cada beat suena 15 s
+  // (el archivo público ya viene cortado) y se bloquea con la invitación a abonar o comprar. Con el link de
+  // acceso del abono (?escucha=…, se recuerda en este navegador) suena completo desde /api/beats-audio.
+  // Pagos en pesos: Flow o Mercado Pago (/api/beats-pagar). Afuera: abono por Payhip/PayPal; compra por DM.
+  const PREESCUCHA = 15;
+  var bt = $("#beats"); // var: pintarBeats() se llama desde ponerRegion antes de llegar aquí
+  var catalogo = null, actual = -1, acceso = "", modoCompra = "abono";
+  const audio = new Audio();
+  const bloqueados = new Set();
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  const usd = (n) => `US$${n}`;
+  const precioBeat = () => catalogo.precios.beat - (catalogo.acceso?.credito || 0);
+  function pintarBeats() {
+    if (!bt || !catalogo) return;
+    const int = region === "int", p = catalogo.precios, u = catalogo.preciosUsd;
+    for (const el of $$("[data-bt=abono]", bt)) el.textContent = int ? usd(u.abono) : clp(p.abono);
+    for (const el of $$("[data-bt=stems]", bt)) el.textContent = int ? usd(u.stems) : clp(p.stems);
+    for (const el of $$("[data-bt=precio]", bt)) el.textContent = int ? usd(u.beat) : clp(precioBeat());
+    if (!$("#bt-checkout").hidden) pintarTotal();
+  }
+  function fila(b, i) {
+    const li = document.createElement("li");
+    li.className = "bt-fila" + (b.vendido ? " is-vendido" : "");
+    li.innerHTML = `
+      <button type="button" class="bt-pista">
+        <span class="bt-n"><span class="bt-num"></span><span class="bt-eq" aria-hidden="true"><i></i><i></i><i></i></span></span>
+        <span class="bt-info"><span class="bt-nombre"></span><span class="bt-meta"></span></span>
+      </button>
+      <span class="bt-dur"></span>
+      <button type="button" class="bt-comprar"></button>`;
+    $(".bt-num", li).textContent = i + 1;
+    $(".bt-nombre", li).textContent = b.titulo;
+    $(".bt-meta", li).textContent = [b.bpm && `${b.bpm} BPM`, b.tono, b.productor && `prod. @${b.productor}`].filter(Boolean).join(" · ");
+    $(".bt-dur", li).textContent = b.vendido ? "Vendido" : b.duracion || "";
+    const comprar = $(".bt-comprar", li);
+    if (b.vendido) { comprar.remove(); $(".bt-pista", li).disabled = true; }
+    else {
+      comprar.innerHTML = `Comprar <span data-bt="precio"></span>`;
+      comprar.addEventListener("click", () => { if (actual !== i) { audio.pause(); actual = i; marcar(); } abrirCheckout("compra"); });
+    }
+    $(".bt-pista", li).addEventListener("click", () => (actual === i && !audio.paused ? pausar() : tocar(i)));
+    return li;
+  }
+  const filas = () => $$(".bt-fila", bt);
+  function marcar() {
+    filas().forEach((li, i) => {
+      li.classList.toggle("is-actual", i === actual);
+      li.classList.toggle("is-sonando", i === actual && !audio.paused);
+      li.classList.toggle("is-bloqueado", bloqueados.has(i));
+    });
+    $("#bt-play").classList.toggle("is-pausa", !audio.paused);
+    $("#bt-play").setAttribute("aria-label", audio.paused ? "Reproducir" : "Pausar");
+  }
+  function panel(vista) {
+    $("#bt-lock").hidden = !vista;
+    $("#bt-invita").hidden = vista !== "invita";
+    $("#bt-checkout").hidden = vista !== "checkout";
+    $("#bt-nota").hidden = true;
+    if (vista && catalogo.beats[actual]) $("#bt-lock-nombre").textContent = catalogo.beats[actual].titulo;
+  }
+  const completo = () => Boolean(catalogo?.acceso);
+  function tocar(i) {
+    const b = catalogo.beats[i];
+    if (!b || b.vendido) return;
+    if (actual !== i) {
+      audio.src = completo() ? `/api/beats-audio?b=${encodeURIComponent(b.id)}&a=${encodeURIComponent(acceso)}` : b.preview;
+      actual = i; $("#bt-prog").style.width = "0%"; $("#bt-t").textContent = "0:00";
+      $("#bt-total").textContent = completo() ? b.duracion || "" : mmss(PREESCUCHA);
+    }
+    if (bloqueados.has(i)) { audio.pause(); panel("invita"); marcar(); return; }
+    panel(null);
+    audio.play().catch(() => {}).finally(marcar);
+  }
+  function pausar() { audio.pause(); marcar(); }
+  function bloquear() {
+    audio.pause();
+    if (completo()) { marcar(); return; }
+    bloqueados.add(actual);
+    $("#bt-prog").style.width = "100%";
+    panel("invita");
+    marcar();
+  }
+  function saltar(paso) {
+    const n = catalogo.beats.length;
+    for (let k = 1; k <= n; k++) {
+      const j = (actual + paso * k + n * 2) % n;
+      if (!catalogo.beats[j].vendido) return tocar(j);
+    }
+  }
+  audio.addEventListener("timeupdate", () => {
+    if (actual < 0) return;
+    const largo = completo() ? audio.duration || 1 : PREESCUCHA;
+    const t = Math.min(audio.currentTime, largo);
+    $("#bt-prog").style.width = `${(t / largo) * 100}%`;
+    $("#bt-t").textContent = mmss(t);
+    if (!completo() && audio.currentTime >= PREESCUCHA) bloquear();
+  });
+  audio.addEventListener("ended", () => { if (actual >= 0) bloquear(); });
+  audio.addEventListener("play", marcar);
+  audio.addEventListener("pause", marcar);
+
+  // Checkout: en pesos con Flow o Mercado Pago. Afuera, el abono va a Payhip (PayPal) y la compra por DM.
+  function nota(texto) { const n = $("#bt-nota"); n.hidden = false; n.textContent = texto; }
+  function abrirCheckout(tipo) {
+    modoCompra = tipo;
+    const b = catalogo.beats[actual];
+    if (region === "int") {
+      panel("invita");
+      if (tipo === "abono" && catalogo.abonoPayhip) { location.href = `https://payhip.com/b/${catalogo.abonoPayhip}`; return; }
+      nota(tipo === "abono" ? "El abono con PayPal se habilita muy pronto. Escríbeme por Instagram a @icycoldcl." : `Para comprar ${b?.titulo || "un beat"} desde fuera de Chile (US$${catalogo.preciosUsd.beat}), escríbeme por Instagram a @icycoldcl.`);
+      return;
+    }
+    panel("checkout");
+    $("#bt-co-titulo").textContent = tipo === "abono"
+      ? "Escucha todos los beats completos por 7 días. Si compras uno en ese plazo, se descuenta."
+      : `Compra exclusiva de ${b.titulo}: sale del catálogo y te llega por correo.`;
+    $("#bt-co-stems").hidden = !(tipo === "compra" && b?.stems);
+    pintarTotal();
+    $("#bt-checkout [name=nombre]").focus({ preventScroll: true });
+  }
+  function pintarTotal() {
+    const p = catalogo.precios, stems = modoCompra === "compra" && $("#bt-checkout [name=stems]").checked;
+    let monto = p.abono, detalle = "Abono 7 días";
+    if (modoCompra === "compra") {
+      monto = precioBeat() + (stems ? p.stems : 0);
+      detalle = [catalogo.acceso?.credito ? `Beat ${clp(p.beat)} − abono ${clp(catalogo.acceso.credito)}` : "Beat exclusivo", stems && `+ stems ${clp(p.stems)}`].filter(Boolean).join(" ");
+    }
+    $("#bt-co-detalle").textContent = detalle;
+    $("#bt-co-monto").textContent = clp(monto);
+    $("#bt-co-pagar").textContent = `Pagar ${clp(monto)}`;
+  }
+  if (bt) {
+    $("#bt-play").addEventListener("click", () => (audio.paused ? tocar(actual < 0 ? 0 : actual) : pausar()));
+    $("#bt-prev").addEventListener("click", () => saltar(-1));
+    $("#bt-next").addEventListener("click", () => saltar(1));
+    $("[data-abono]", bt).addEventListener("click", () => abrirCheckout("abono"));
+    $("#bt-invita [data-comprar]").addEventListener("click", () => abrirCheckout("compra"));
+    $("#bt-co-volver").addEventListener("click", () => panel(bloqueados.has(actual) ? "invita" : null));
+    $("#bt-checkout [name=stems]").addEventListener("change", pintarTotal);
+    $("#bt-checkout").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.currentTarget, boton = $("#bt-co-pagar");
+      const datos = { tipo: modoCompra, beat: catalogo.beats[actual]?.id, nombre: f.nombre.value.trim(), email: f.email.value.trim(),
+        stems: f.stems.checked && !$("#bt-co-stems").hidden, medio: f.querySelector("[name=medio]:checked").value, acceso };
+      if (datos.nombre.length < 2 || !f.email.checkValidity() || !datos.email) return nota("Escribe tu nombre y un correo válido: ahí te llega lo que compras.");
+      boton.disabled = true; nota(datos.medio === "mp" ? "Conectando con Mercado Pago…" : "Conectando con Flow…");
+      try {
+        const r = await fetch("/api/beats-pagar", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(datos) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "No se pudo abrir el pago.");
+        if (!/^https:\/\/([a-z]+\.)?(flow\.cl|mercadopago\.(cl|com))\//i.test(j.url || "")) throw new Error("No se pudo abrir el pago.");
+        location.href = j.url;
+      } catch (err) { nota(err.message); boton.disabled = false; }
+    });
+
+    // Link de acceso del abono: se guarda en este navegador para que siga funcionando los 7 días.
+    const q = new URLSearchParams(location.search);
+    try {
+      if (q.get("escucha")) localStorage.setItem("icycold-escucha", q.get("escucha"));
+      acceso = q.get("escucha") || localStorage.getItem("icycold-escucha") || "";
+    } catch { acceso = q.get("escucha") || ""; }
+    const aviso = { ok: "¡Pago aprobado! Revisa tu correo: ahí te llegó tu acceso o tu beat.", pendiente: "Tu pago se está procesando. Apenas se apruebe te llega el correo.", error: "No se completó el pago. Puedes intentarlo de nuevo o probar con el otro medio." }[q.get("beat")];
+    if (aviso || q.get("escucha")) history.replaceState(null, "", location.pathname + "#beats");
+
+    fetch(`/api/beats${acceso ? `?a=${encodeURIComponent(acceso)}` : ""}`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((c) => {
+      if (!c?.beats?.length) return;
+      catalogo = c;
+      if (acceso && !c.acceso) { try { localStorage.removeItem("icycold-escucha"); } catch {} acceso = ""; }
+      $("#bt-drop").textContent = c.drop || "";
+      $("#bt-drop-nombre").textContent = c.drop || "";
+      const prods = $("#bt-prods");
+      (c.productores || []).forEach((p, i) => {
+        if (i) prods.append(" · ");
+        const a = document.createElement("a");
+        Object.assign(a, { href: `https://www.instagram.com/${p.ig}/`, target: "_blank", rel: "noopener noreferrer", textContent: `@${p.ig}` });
+        prods.append(a);
+      });
+      $("#bt-lista").replaceChildren(...c.beats.map(fila));
+      const msg = aviso || (c.acceso ? `Tienes acceso completo hasta el ${new Date(c.acceso.vence).toLocaleDateString("es-CL", { day: "numeric", month: "long" })}.${c.acceso.credito ? ` Tu abono de ${clp(c.acceso.credito)} se descuenta si compras.` : ""}` : "");
+      if (msg) { $("#bt-aviso").textContent = msg; $("#bt-aviso").hidden = false; }
+      if (c.acceso) $(".bt-reglas", bt).textContent = "Escuchas los beats completos. Compra exclusiva: el beat sale del catálogo y es solo tuyo.";
+      $("#bt-total").textContent = c.acceso ? "" : mmss(PREESCUCHA);
+      pintarBeats();
+      marcar();
+      bt.hidden = false;
+      if (aviso || c.acceso) requestAnimationFrame(() => bt.scrollIntoView());
+    }).catch(() => {});
   }
 
   const pl = $("#playlist"), plUrl = (pl?.dataset.playlist || "").trim();
@@ -147,7 +327,7 @@
   // Barra fija con el precio: aparece pasado el inicio y se esconde en membresías, el formulario, el cierre y el pie.
   const barra = $(".ic-bar");
   if (barra) {
-    const zonas = [".ic-hero", "#membresias .ic-plans", "#postular", ".ic-final", ".ic-foot"];
+    const zonas = [".ic-hero", "#membresias .ic-plans", "#beats", "#postular", ".ic-final", ".ic-foot"];
     let pendiente = false;
     const revisar = () => {
       pendiente = false;

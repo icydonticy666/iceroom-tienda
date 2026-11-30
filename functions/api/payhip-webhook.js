@@ -1,6 +1,7 @@
 import { PRODUCTS, payhipKey } from "../_lib/catalog.js";
 import { avisarLicencia, daSwapPro } from "../_lib/swap-licencia.js";
 import { cancelarPorPago, iniciarProyecto, servicioDe } from "../_lib/proyectos.js";
+import { abonoPayhip } from "../_lib/beats.js";
 
 // Webhook de Payhip (Settings → Developer → Webhooks), para lo que se cobra dentro de Payhip
 // (PayPal y tarjeta). URL: https://iceroom.cl/api/payhip-webhook?k=<PAYHIP_WEBHOOK_KEY>
@@ -88,6 +89,14 @@ export async function onRequestPost({ request, env }) {
   // crear el proyecto es idempotente por (payhip, id de la orden).
   const serviciosOk = await procesarServicios(env, body, estado);
   if (!serviciosOk) return new Response(null, { status: 500 });
+  // Abono internacional del catálogo de beats (producto de Payhip pagado con PayPal; clave en BEATS_ABONO_PAYHIP).
+  const claveAbono = String(env.BEATS_ABONO_PAYHIP || "");
+  if (estado === "completado" && claveAbono && Number(body.price) > 0 && (body.items || []).some((i) => String(i?.product_key || "") === claveAbono)) {
+    try { await abonoPayhip(env, body); } catch (error) {
+      console.log(JSON.stringify({ beats_payhip_error: String(error?.message || error) }));
+      return new Response(null, { status: 500 });
+    }
+  }
   const claves = clavesSwapPro();
   const llaves = (body.items || []).map((item) => String(item?.product_key || ""));
   const invitacion = estado === "completado" && llaves.some((k) => INVITACIONES.has(k));

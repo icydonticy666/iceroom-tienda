@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/icycold.css?v=20261130h">
+<link rel="stylesheet" href="/icycold.css?v=20261201a">
 </head>
 <body>
 <a href="#contenido" class="ic-skip">Ir al contenido</a>
@@ -175,15 +175,67 @@
         <button type="button" class="ic-btn" data-elegir>Quiero este plan</button>
       </article>
     </div>
-    <!-- Beats del catálogo: pega en data-samply el link de Samply (samply.app/p/…). Vacío = la sección no se muestra. -->
-    <div class="ic-beats" id="beats" data-samply="" hidden>
-      <div>
-        <p class="ic-index">Catálogo</p>
-        <h3>Los beats de esta semana.</h3>
-        <p class="ic-sub">8 beats que se renuevan cada semana. Con el plan Beat de catálogo eliges uno y lo adaptamos a tu canción.</p>
+    <!-- Catálogo de beats (1-dic-2026), con el estilo del reproductor de Samply: portada a la izquierda, lista
+         numerada y barra de reproducción abajo. Lee /beats/catalogo.json. Cada beat suena 15 s (el archivo
+         público ya viene cortado) y se bloquea con la invitación a abonar o comprar. Sin catálogo, no se muestra. -->
+    <section class="ic-beats" id="beats" hidden aria-labelledby="bt-titulo">
+      <header class="bt-head">
+        <div>
+          <p class="ic-index">Catálogo</p>
+          <h3 id="bt-titulo">Los beats de esta semana.</h3>
+        </div>
+        <p class="bt-reglas">Escucha 15 segundos de cada beat. Para oírlos completos, abona <b data-bt="abono"></b> y escucha todo por 7 días: se descuenta si compras.</p>
+      </header>
+      <p class="bt-aviso" id="bt-aviso" hidden></p>
+      <div class="bt-player">
+        <div class="bt-arte" aria-hidden="true">
+          <p class="bt-arte-drop" id="bt-drop"></p>
+        </div>
+        <div class="bt-cuerpo">
+          <div class="bt-cabeza">
+            <p class="bt-drop-nombre" id="bt-drop-nombre"></p>
+            <p class="bt-prods" id="bt-prods"></p>
+          </div>
+          <ol class="bt-lista" id="bt-lista"></ol>
+          <div class="bt-lock" id="bt-lock" hidden>
+            <div id="bt-invita">
+              <p><b>Fin de la pre-escucha de <span id="bt-lock-nombre"></span>.</b> ¿Te gustó?</p>
+              <div class="bt-lock-btns">
+                <button type="button" class="ic-btn ic-btn-sm ic-btn-line" data-abono>Escuchar completo · <span data-bt="abono"></span></button>
+                <button type="button" class="ic-btn ic-btn-sm" data-comprar>Comprar · <span data-bt="precio"></span></button>
+              </div>
+            </div>
+            <form class="bt-checkout" id="bt-checkout" hidden novalidate>
+              <p class="bt-co-titulo" id="bt-co-titulo"></p>
+              <div class="bt-co-campos">
+                <label>Tu nombre<input name="nombre" maxlength="80" autocomplete="name" required></label>
+                <label>Correo<input name="email" type="email" maxlength="160" autocomplete="email" required></label>
+              </div>
+              <label class="bt-co-stems" id="bt-co-stems" hidden><input type="checkbox" name="stems"> Agregar stems (pistas separadas) · +<span data-bt="stems"></span></label>
+              <div class="bt-co-medios" role="radiogroup" aria-label="Medio de pago">
+                <label><input type="radio" name="medio" value="flow" checked> Tarjeta (Webpay vía Flow)</label>
+                <label><input type="radio" name="medio" value="mp"> Mercado Pago</label>
+              </div>
+              <div class="bt-co-total"><span id="bt-co-detalle"></span><b id="bt-co-monto"></b></div>
+              <div class="bt-lock-btns">
+                <button type="submit" class="ic-btn ic-btn-sm" id="bt-co-pagar">Pagar</button>
+                <button type="button" class="ic-btn ic-btn-sm ic-btn-line" id="bt-co-volver">Volver</button>
+              </div>
+            </form>
+            <p class="bt-nota" id="bt-nota" hidden></p>
+          </div>
+          <div class="bt-transporte">
+            <span class="bt-t" id="bt-t">0:00</span>
+            <div class="bt-barra" aria-hidden="true"><i id="bt-prog"></i></div>
+            <span class="bt-t" id="bt-total">0:15</span>
+            <button type="button" class="bt-ctl" id="bt-prev" aria-label="Beat anterior"><span class="bt-i-prev"></span></button>
+            <button type="button" class="bt-ctl" id="bt-next" aria-label="Beat siguiente"><span class="bt-i-next"></span></button>
+            <button type="button" class="bt-ctl bt-ctl-play" id="bt-play" aria-label="Reproducir"><span class="bt-i-play"></span></button>
+          </div>
+        </div>
       </div>
-      <div class="ic-pl-embed"></div>
-    </div>
+      <p class="ic-note">Compra exclusiva: el beat sale del catálogo y es solo tuyo. Stems por <span data-bt="stems"></span> adicionales. Entrega automática por correo.</p>
+    </section>
     <ul class="ic-perks">
       <li><b>Directo con icycold</b><span>Cada canción la trabajo yo, contigo.</span></li>
       <li><b>Una canción nueva al mes</b><span>Un lanzamiento tras otro, con ritmo constante.</span></li>
@@ -310,6 +362,6 @@
   <nav aria-label="Enlaces"><a href="/">Tienda iceroom</a><a href="https://www.instagram.com/icycoldcl/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="mailto:soporte@iceroom.cl">soporte@iceroom.cl</a></nav>
 </footer>
 
-<script src="/icycold.js?v=20261130h" defer></script>
+<script src="/icycold.js?v=20261201a" defer></script>
 </body>
 </html>
