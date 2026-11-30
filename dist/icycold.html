@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/icycold.css?v=20261201e">
+<link rel="stylesheet" href="/icycold.css?v=20261201f">
 </head>
 <body>
 <a href="#contenido" class="ic-skip">Ir al contenido</a>
@@ -205,32 +205,6 @@
                 <button type="button" class="ic-btn ic-btn-sm" data-comprar>Comprar · <span data-bt="precio"></span></button>
               </div>
             </div>
-            <form class="bt-checkout" id="bt-checkout" hidden novalidate role="dialog" aria-modal="true" aria-labelledby="bt-co-h">
-              <div class="bt-co-cab">
-                <div>
-                  <p class="ic-index" id="bt-co-eyebrow">Checkout</p>
-                  <h4 id="bt-co-h"></h4>
-                </div>
-                <button type="button" class="bt-co-x" id="bt-co-x" aria-label="Cerrar">×</button>
-              </div>
-              <p class="bt-co-titulo" id="bt-co-titulo"></p>
-              <div class="bt-co-campos">
-                <label>Tu nombre<input name="nombre" maxlength="80" autocomplete="name" required></label>
-                <label>Correo<input name="email" type="email" maxlength="160" autocomplete="email" required></label>
-              </div>
-              <label class="bt-co-stems" id="bt-co-stems" hidden><input type="checkbox" name="stems"> Agregar stems (pistas separadas) · +<span data-bt="stems"></span></label>
-              <div class="bt-co-medios" role="radiogroup" aria-label="Medio de pago">
-                <label><input type="radio" name="medio" value="flow" checked> Tarjeta (Webpay vía Flow)</label>
-                <label><input type="radio" name="medio" value="mp"> Mercado Pago</label>
-              </div>
-              <div class="bt-co-total"><span id="bt-co-detalle"></span><b id="bt-co-monto"></b></div>
-              <div class="bt-lock-btns">
-                <button type="submit" class="ic-btn" id="bt-co-pagar">Pagar</button>
-                <button type="button" class="ic-btn ic-btn-line" id="bt-co-volver">Volver</button>
-              </div>
-              <p class="bt-co-msg" id="bt-co-msg" role="status" aria-live="polite"></p>
-              <p class="bt-co-fine">Pago seguro con Flow o Mercado Pago: tus datos de pago no pasan por iceroom. Lo que compras te llega al correo.</p>
-            </form>
             <p class="bt-nota" id="bt-nota" hidden></p>
           </div>
           <div class="bt-transporte">
@@ -240,6 +214,58 @@
             <button type="button" class="bt-ctl" id="bt-prev" aria-label="Beat anterior"><span class="bt-i-prev"></span></button>
             <button type="button" class="bt-ctl" id="bt-next" aria-label="Beat siguiente"><span class="bt-i-next"></span></button>
             <button type="button" class="bt-ctl bt-ctl-play" id="bt-play" aria-label="Reproducir"><span class="bt-i-play"></span></button>
+          </div>
+        </div>
+      </div>
+      <!-- Checkout de beats: ventana propia de ICYCOLD (monocromo + hielo). La estructura sigue al checkout de la
+           tienda (producto a la izquierda, pedido y medios a la derecha), con identidad propia. -->
+      <div class="bk-sheet" id="bk-sheet" hidden>
+        <div class="bk-card" role="dialog" aria-modal="true" aria-labelledby="bk-titulo" tabindex="-1">
+          <header class="bk-bar">
+            <span class="bk-marca">ICYCOLD<sup>®</sup><em>checkout</em></span>
+            <span class="bk-seguro"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Pago seguro</span>
+            <button type="button" class="bk-x" id="bk-x" aria-label="Cerrar checkout">×</button>
+          </header>
+          <div class="bk-cuerpo">
+            <section class="bk-producto" aria-label="Lo que compras">
+              <p class="ic-index" id="bk-drop"></p>
+              <div class="bk-prod">
+                <div class="bk-arte" aria-hidden="true"><span id="bk-arte-letra"></span></div>
+                <div>
+                  <p class="bk-tipo" id="bk-tipo"></p>
+                  <h2 id="bk-titulo"></h2>
+                  <p class="bk-meta" id="bk-meta"></p>
+                </div>
+              </div>
+              <p class="bk-desc" id="bk-desc"></p>
+              <p class="bk-sub">Lo que recibes</p>
+              <ul class="ic-inc bk-inc" id="bk-inc"></ul>
+              <p class="bk-entrega" id="bk-entrega"></p>
+            </section>
+            <section class="bk-pedido" aria-label="Tu pedido y medios de pago">
+              <p class="ic-index">Tu pedido</p>
+              <div class="bk-total">
+                <div><span id="bk-total-label">Total</span><b id="bk-total"></b><small id="bk-total-alt"></small></div>
+                <span class="bk-unico">Pago único</span>
+              </div>
+              <ul class="bk-lineas" id="bk-lineas"></ul>
+              <button type="button" class="bk-extra" id="bk-stems" aria-pressed="false" hidden>
+                <span class="bk-check" aria-hidden="true">+</span>
+                <span><small>Extra opcional</small><b>Agrega los stems <em id="bk-stems-precio"></em></b><small>Las pistas separadas, para mezclar a tu gusto.</small></span>
+              </button>
+              <div class="bk-datos">
+                <label for="bk-nombre">Tu nombre<input id="bk-nombre" maxlength="80" autocomplete="name"></label>
+                <label for="bk-email">Correo (ahí te llega)<input id="bk-email" type="email" maxlength="160" autocomplete="email" inputmode="email" placeholder="tu@correo.com"></label>
+              </div>
+              <div class="bk-medios-cab"><h3>Elige cómo pagar</h3><span id="bk-monedas">CLP · USD</span></div>
+              <div class="bk-medios" id="bk-medios">
+                <button type="button" class="bk-medio" data-medio="flow"><span class="bk-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5M5 10h14M6 10v8m6-8v8m6-8v8M3 20h18"/></svg></span><span class="bk-medio-txt"><b>Webpay</b><small>Débito, crédito o prepago · <span data-m="clp"></span></small></span><span class="bk-flecha" aria-hidden="true">→</span></button>
+                <button type="button" class="bk-medio" data-medio="mp"><span class="bk-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h11v4"/><rect x="3" y="9" width="18" height="11" rx="2.5"/><path d="M16 14.5h.01"/></svg></span><span class="bk-medio-txt"><b>Mercado Pago</b><small>Saldo o tarjetas guardadas · <span data-m="clp"></span></small></span><span class="bk-flecha" aria-hidden="true">→</span></button>
+                <button type="button" class="bk-medio" data-medio="paypal"><span class="bk-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20 9.5 4h6a4 4 0 0 1 0 8H11l-1 8"/><path d="M11 12h4.5a3.5 3.5 0 0 0 0-7"/></svg></span><span class="bk-medio-txt"><b>PayPal</b><small>Internacional, cuenta o tarjeta · <span data-m="usd"></span></small></span><span class="bk-flecha" aria-hidden="true">→</span></button>
+              </div>
+              <p class="bk-estado" id="bk-estado" role="status" aria-live="polite"></p>
+              <p class="bk-pie"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Elegir un medio todavía no cobra. Pagas en la página de Webpay, Mercado Pago o PayPal.</p>
+            </section>
           </div>
         </div>
       </div>
@@ -371,6 +397,6 @@
   <nav aria-label="Enlaces"><a href="/">Tienda iceroom</a><a href="https://www.instagram.com/icycoldcl/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="mailto:soporte@iceroom.cl">soporte@iceroom.cl</a></nav>
 </footer>
 
-<script src="/icycold.js?v=20261201e" defer></script>
+<script src="/icycold.js?v=20261201f" defer></script>
 </body>
 </html>

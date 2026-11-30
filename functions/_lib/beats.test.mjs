@@ -52,7 +52,7 @@ test("abono con Flow: da 7 días de acceso y el crédito deja el beat en $30.000
   assert.match(link, /icycold\?escucha=\d+\./);
   const acceso = await tokenAcceso(env, id);
   assert.ok(await accesoVigente(env, acceso));
-  assert.equal((await catalogoPublico(env, await accesoVigente(env, acceso))).acceso.credito, 9990);
+  assert.equal((await catalogoPublico(env, await accesoVigente(env, acceso))).acceso.credito, true);
 
   const compra = await crearPedido(env, "https://iceroom.example", datos({ tipo: "compra", beat: "like", stems: true, acceso }));
   assert.equal(llamadas.filter((l) => l.ruta === "/api/payment/create").at(-1).params.amount, String(39990 - 9990 + 10000));
@@ -83,4 +83,32 @@ test("abono internacional por Payhip (PayPal): una sola entrega por orden", asyn
   const n = await env.PAYMENTS_DB.prepare("SELECT COUNT(*) AS n FROM beat_pedidos WHERE medio = 'paypal' AND estado = 'pagado'").first();
   assert.equal(n.n, 1);
   assert.equal(correos(llamadas).filter((c) => c.to[0] === "int@x.com").length, 1);
+});
+
+test("PayPal: cobra en dólares (comprador paga comisiones) y entrega al capturar", async () => {
+  const env = { ...(await entorno()), PAYPAL_CLIENT_ID: "id", PAYPAL_SECRET: "sec" };
+  const llamadas = [];
+  let orden = null;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url);
+    const body = init.body && String(init.headers?.["content-type"] || "").includes("json") ? JSON.parse(init.body) : null;
+    llamadas.push({ host: u.host, ruta: u.pathname, body });
+    const r = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+    if (u.host === "api.resend.com" || u.host === "api.telegram.org") return r({ ok: true, result: true });
+    if (u.pathname === "/v1/oauth2/token") return r({ access_token: "tok" });
+    if (u.pathname === "/v2/checkout/orders") { orden = body; return r({ id: "5O190127TN364715T", links: [{ rel: "payer-action", href: "https://www.paypal.com/checkoutnow?token=5O190127TN364715T" }] }); }
+    if (u.pathname.endsWith("/capture")) {
+      const pu = orden.purchase_units[0];
+      return r({ status: "COMPLETED", purchase_units: [{ payments: { captures: [{ id: "CAP1", status: "COMPLETED", custom_id: pu.custom_id, amount: pu.amount }] } }] });
+    }
+    return r({}, 404);
+  };
+  const { crearPedido, confirmarPayPal } = await import("./beats.js");
+  const { url } = await crearPedido(env, "https://iceroom.example", { tipo: "compra", beat: "like", stems: true, nombre: "Joe", email: "j@x.com", medio: "paypal" });
+  assert.match(url, /paypal\.com/);
+  assert.equal(orden.purchase_units[0].amount.value, "65.98", "US$54.99 + stems US$10.99");
+  assert.equal(orden.purchase_units[0].amount.currency_code, "USD");
+  assert.equal(await confirmarPayPal(env, "5O190127TN364715T"), "ok");
+  assert.equal((await env.PAYMENTS_DB.prepare("SELECT estado FROM beats WHERE id = 'like'").first()).estado, "vendido");
+  assert.ok(llamadas.some((l) => l.host === "api.resend.com" && l.body.to[0] === "j@x.com" && /beats-descarga/.test(l.body.text)));
 });

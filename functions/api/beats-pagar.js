@@ -1,5 +1,5 @@
 import { json, paymentOrigin } from "../_lib/http.js";
-import { crearPedido } from "../_lib/beats.js";
+import { crearPedido, paypalListo } from "../_lib/beats.js";
 import { emailValido, limpio } from "../_lib/icycold.js";
 
 // Abono (7 días de escucha completa) o compra exclusiva de un beat, en pesos con Flow o Mercado Pago.
@@ -7,9 +7,10 @@ export async function onRequestPost({ request, env }) {
   if (!env.PAYMENTS_DB) return json({ error: "Los pagos no están disponibles en este momento." }, 503);
   const d = await request.json().catch(() => null);
   if (!d || typeof d !== "object") return json({ error: "Datos no válidos." }, 400);
-  const medio = d.medio === "mp" ? "mp" : "flow";
+  const medio = ["mp", "paypal"].includes(d.medio) ? d.medio : "flow";
   if (medio === "flow" && !(env.FLOW_API_KEY && env.FLOW_SECRET_KEY)) return json({ error: "Flow no está disponible. Prueba con Mercado Pago." }, 503);
   if (medio === "mp" && !env.MP_ACCESS_TOKEN) return json({ error: "Mercado Pago no está disponible. Prueba con tarjeta." }, 503);
+  if (medio === "paypal" && !paypalListo(env)) return json({ error: "PayPal todavía no está disponible. Escríbeme por Instagram a @icycoldcl." }, 503);
   const origin = paymentOrigin(env);
   if (!origin) return json({ error: "El pago no está disponible en este momento." }, 503);
   const datos = {

@@ -4,20 +4,26 @@
 //   que se descuenta de UNA compra dentro de esos 7 días (el beat queda en $30.000).
 // - Compra exclusiva $39.990 (+$10.000 stems si el beat los tiene): el beat sale del catálogo y le llega por
 //   correo el link de descarga (WAV y stems desde R2). Se reserva 30 min mientras paga, para no venderlo dos veces.
-// - Cobro en pesos con Flow (pago suelto) o Mercado Pago (Checkout Pro). Afuera, por ahora, por DM.
+// - Cobro en pesos con Flow (pago suelto) o Mercado Pago (Checkout Pro), y en dólares con PayPal (API REST de
+//   PayPal: secretos PAYPAL_CLIENT_ID y PAYPAL_SECRET; PAYPAL_SANDBOX=1 para probar).
 import { flowRequest } from "./flow.js";
 import { correoAvisos, enviarCorreo } from "./proyectos.js";
 import { chatDe, telegramListo, tg } from "./telegram.js";
 
 export const PRECIOS = { beat: 39990, abono: 9990, stems: 10000 };
-// Afuera: abono por Payhip con PayPal a US$12.99, para que tras comisiones (PayPal + Payhip) llegue ~US$10.
-// La compra del beat afuera (US$49.99) por ahora es por DM.
-export const PRECIOS_USD = { beat: 49.99, abono: 12.99, stems: 10 };
+// En dólares (PayPal) el comprador paga las comisiones: el abono a US$12.99 deja ~US$10 y el beat a US$54.99
+// deja ~US$50 (pedido del usuario, 1-dic-2026). El crédito del abono se descuenta en la moneda en que se compra.
+export const PRECIOS_USD = { beat: 54.99, abono: 12.99, stems: 10.99 };
+export const paypalListo = (env) => Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET);
+const cent = (usd) => Math.round(usd * 100);
 export const DIAS_ACCESO = 7;
 const RESERVA_MIN = 30;
 
 const ahora = () => new Date().toISOString();
 const clp = (n) => "$" + Number(n).toLocaleString("es-CL");
+// Montos de PayPal en centavos de USD; los demás en pesos.
+const dinero = (monto, medio) => (medio === "paypal" ? `US$${(monto / 100).toFixed(2)}` : clp(monto));
+const NOMBRE_MEDIO = { mp: "Mercado Pago", flow: "Flow", paypal: "PayPal" };
 const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const esc = (t) => String(t ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -76,7 +82,8 @@ export async function catalogoPublico(env, acceso) {
   return {
     drop: results?.[0]?.drop_nombre || "", productores, beats, precios: PRECIOS, preciosUsd: PRECIOS_USD,
     abonoPayhip: String(env.BEATS_ABONO_PAYHIP || ""),
-    acceso: acceso ? { vence: acceso.vence, credito: acceso.credito_usado ? 0 : PRECIOS.abono } : null,
+    acceso: acceso ? { vence: acceso.vence, credito: !acceso.credito_usado } : null,
+    medios: { flow: Boolean(env.FLOW_API_KEY && env.FLOW_SECRET_KEY), mp: Boolean(env.MP_ACCESS_TOKEN), paypal: paypalListo(env) },
   };
 }
 
@@ -85,15 +92,18 @@ export async function crearPedido(env, origin, d) {
   const db = env.PAYMENTS_DB;
   await tablasBeats(db);
   const tipo = d.tipo === "compra" ? "compra" : "abono";
-  const medio = d.medio === "mp" ? "mp" : "flow";
-  let beat = null, monto = PRECIOS.abono, stems = 0, abono = null;
+  const medio = ["mp", "paypal"].includes(d.medio) ? d.medio : "flow";
+  const usd = medio === "paypal"; // PayPal cobra en dólares: el monto se guarda en centavos de USD
+  let beat = null, monto = usd ? cent(PRECIOS_USD.abono) : PRECIOS.abono, stems = 0, abono = null;
   if (tipo === "compra") {
     beat = await db.prepare("SELECT * FROM beats WHERE id = ?1").bind(String(d.beat || "")).first();
     if (!beat || beat.estado === "vendido") throw Object.assign(new Error("Ese beat ya no está disponible."), { status: 409 });
     stems = d.stems && beat.r2_stems ? 1 : 0;
     abono = d.acceso ? await accesoVigente(env, d.acceso) : null;
-    const credito = abono && !abono.credito_usado ? PRECIOS.abono : 0;
-    monto = PRECIOS.beat + stems * PRECIOS.stems - credito;
+    const credito = abono && !abono.credito_usado;
+    monto = usd
+      ? cent(PRECIOS_USD.beat) + stems * cent(PRECIOS_USD.stems) - (credito ? cent(PRECIOS_USD.abono) : 0)
+      : PRECIOS.beat + stems * PRECIOS.stems - (credito ? PRECIOS.abono : 0);
   }
   const ins = await db.prepare("INSERT INTO beat_pedidos (creado, actualizado, tipo, beat, stems, nombre, email, monto, medio, abono_usado, pais) " +
     "VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) RETURNING id")
@@ -111,6 +121,20 @@ export async function crearPedido(env, origin, d) {
   }
   const asunto = tipo === "abono" ? "ICYCOLD · Abono catálogo de beats (7 días)" : `ICYCOLD · Beat ${beat.titulo} (exclusivo${stems ? " + stems" : ""})`;
   const orden = `icb-${id}`;
+  if (medio === "paypal") {
+    const o = await paypalPedido(env, "/v2/checkout/orders", "POST", {
+      intent: "CAPTURE",
+      purchase_units: [{ custom_id: orden, invoice_id: orden, description: asunto.slice(0, 120), amount: { currency_code: "USD", value: (monto / 100).toFixed(2) } }],
+      payment_source: { paypal: { experience_context: {
+        brand_name: "ICEROOM", user_action: "PAY_NOW", shipping_preference: "NO_SHIPPING", locale: "es-CL",
+        return_url: `${origin}/api/beats-paypal?vuelta=1`, cancel_url: `${origin}/icycold?beat=cancelado#beats`,
+      } } },
+    }, orden);
+    const aprobar = (o.links || []).find((l) => l.rel === "payer-action" || l.rel === "approve")?.href;
+    if (!o.id || !aprobar) throw new Error("PayPal no devolvió el pago.");
+    await db.prepare("UPDATE beat_pedidos SET ref = ?1 WHERE id = ?2").bind(String(o.id), id).run();
+    return { id, url: aprobar };
+  }
   if (medio === "flow") {
     const o = await flowRequest(env, "/payment/create", {
       apiKey: env.FLOW_API_KEY, commerceOrder: orden, subject: asunto.slice(0, 90), currency: "CLP", amount: String(monto), email: d.email,
@@ -162,6 +186,46 @@ export async function confirmarMP(env, paymentId) {
   return confirmarPago(env, Number(m[1]), Math.round(Number(p.transaction_amount)), "mp", String(p.id));
 }
 
+// ─── PayPal (API REST, Orders v2) ───────────────────────────────────────────
+const paypalBase = (env) => (env.PAYPAL_SANDBOX === "1" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com");
+
+async function paypalPedido(env, ruta, metodo, cuerpo, idem) {
+  const auth = await fetch(`${paypalBase(env)}/v1/oauth2/token`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${btoa(`${String(env.PAYPAL_CLIENT_ID).trim()}:${String(env.PAYPAL_SECRET).trim()}`)}`, "content-type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  const token = (await auth.json().catch(() => ({}))).access_token;
+  if (!auth.ok || !token) throw new Error(`PayPal no aceptó las credenciales (${auth.status}).`);
+  const r = await fetch(`${paypalBase(env)}${ruta}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${token}`, "content-type": "application/json", Prefer: "return=representation", ...(idem ? { "PayPal-Request-Id": idem } : {}) },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(`PayPal ${r.status}: ${String(j.details?.[0]?.issue || j.name || "").slice(0, 80)}`), { issue: j.details?.[0]?.issue || j.name });
+  return j;
+}
+
+/** Vuelta de PayPal (?token=<id de la orden>): captura el pago y lo confirma. */
+export async function confirmarPayPal(env, orderId) {
+  if (!/^[A-Z0-9]{10,30}$/.test(String(orderId || ""))) return "error";
+  let o;
+  try {
+    o = await paypalPedido(env, `/v2/checkout/orders/${orderId}/capture`, "POST", {}, `cap-${orderId}`);
+  } catch (error) {
+    if (error.issue !== "ORDER_ALREADY_CAPTURED") throw error;
+    o = await paypalPedido(env, `/v2/checkout/orders/${orderId}`, "GET");
+  }
+  const pu = o.purchase_units?.[0] || {};
+  const cap = pu.payments?.captures?.[0];
+  const m = /^icb-(\d+)$/.exec(String(cap?.custom_id || pu.custom_id || ""));
+  if (!m) return "error";
+  if (cap?.status === "PENDING") return "pendiente";
+  if (o.status !== "COMPLETED" || cap?.status !== "COMPLETED" || cap.amount?.currency_code !== "USD") { await liberar(env, Number(m[1])); return "error"; }
+  return confirmarPago(env, Number(m[1]), cent(Number(cap.amount.value)), "paypal", String(cap.id));
+}
+
 async function liberar(env, id) {
   await env.PAYMENTS_DB.prepare("UPDATE beats SET estado = 'disponible', reservado_hasta = NULL, reservado_por = NULL WHERE reservado_por = ?1 AND estado = 'reservado'").bind(id).run();
 }
@@ -175,7 +239,7 @@ export async function confirmarPago(env, id, monto, medio, pagoRef) {
   if (p.estado === "pagado") return "ok";
   if (monto !== p.monto) {
     await db.prepare("UPDATE beat_pedidos SET estado = 'revisar', actualizado = ?1, ref = ?2 WHERE id = ?3").bind(ahora(), `${medio}:${pagoRef} monto ${monto}`, id).run();
-    await avisar(env, `⚠️ Pedido de beats #${id}: el monto pagado (${clp(monto)}) no coincide con ${clp(p.monto)}. Revísalo.`);
+    await avisar(env, `⚠️ Pedido de beats #${id}: el monto pagado (${dinero(monto, medio)}) no coincide con ${dinero(p.monto, p.medio)}. Revísalo.`);
     return "error";
   }
   const vence = p.tipo === "abono" ? new Date(Date.now() + DIAS_ACCESO * 864e5).toISOString() : null;
@@ -188,14 +252,14 @@ export async function confirmarPago(env, id, monto, medio, pagoRef) {
     const link = `${origin}/icycold?escucha=${await tokenAcceso(env, id)}#beats`;
     const hasta = new Date(vence).toLocaleDateString("es-CL", { day: "numeric", month: "long", timeZone: "America/Santiago" });
     const paypal = medio === "paypal";
-    const pagado = paypal ? `US$${(monto / 100).toFixed(2)}` : clp(monto);
-    await enviarCorreo(env, { to: p.email, subject: paypal ? "Your beat catalog access · ICYCOLD" : "Tu acceso al catálogo de beats · ICYCOLD", text:
+    const pagado = dinero(monto, medio);
+    await enviarCorreo(env, { to: p.email, subject: "Tu acceso al catálogo de beats · ICYCOLD", text:
       `Hola ${p.nombre}!\n\nYa puedes escuchar todos los beats completos hasta el ${hasta}:\n${link}\n\n` +
       (paypal
-        ? `Si quieres comprar un beat (US$${PRECIOS_USD.beat}, exclusivo), escríbeme por Instagram a @icycoldcl antes de esa fecha y se te descuenta el abono.`
+        ? `Si compras un beat antes de esa fecha, tu abono se descuenta: el beat te queda en US$${(PRECIOS_USD.beat - PRECIOS_USD.abono).toFixed(2)} con PayPal (o ${clp(PRECIOS.beat - PRECIOS.abono)} en pesos). Para que se descuente, compra desde este mismo link.`
         : `Tus ${clp(PRECIOS.abono)} se descuentan si compras un beat antes de esa fecha: el beat te queda en ${clp(PRECIOS.beat - PRECIOS.abono)}. Para que se descuente, compra desde este mismo link.`) +
       "\n\n— icycold · iceroom" });
-    const nombreMedio = { mp: "Mercado Pago", flow: "Flow", paypal: "PayPal (Payhip)" }[medio] || medio;
+    const nombreMedio = { mp: "Mercado Pago", flow: "Flow", paypal: "PayPal" }[medio] || medio;
     await avisar(env, `🎧 <b>Abono pagado</b> · ${esc(p.nombre)} (${esc(p.email)}) · ${pagado} por ${nombreMedio}.`);
     await enviarCorreo(env, { to: correoAvisos(env), subject: `Abono catálogo de beats: ${p.nombre}`, text: `${p.nombre} (${p.email}) pagó ${pagado} por ${nombreMedio}. Acceso hasta ${hasta}.` });
     return "ok";
@@ -206,7 +270,7 @@ export async function confirmarPago(env, id, monto, medio, pagoRef) {
   await db.prepare("UPDATE beats SET estado = 'vendido', vendido_a = ?1, reservado_hasta = NULL, reservado_por = NULL WHERE id = ?2 AND estado != 'vendido'").bind(id, p.beat).run();
   if (p.abono_usado) await db.prepare("UPDATE beat_pedidos SET credito_usado = 1 WHERE id = ?1").bind(p.abono_usado).run();
   if (choque) {
-    await avisar(env, `⚠️ <b>Beat vendido dos veces</b>: ${esc(beat.titulo)}. El pedido #${id} de ${esc(p.email)} pagó ${clp(monto)} después de que se vendiera. Devuélvele el pago.`);
+    await avisar(env, `⚠️ <b>Beat vendido dos veces</b>: ${esc(beat.titulo)}. El pedido #${id} de ${esc(p.email)} pagó ${dinero(monto, medio)} después de que se vendiera. Devuélvele el pago.`);
     return "ok";
   }
   const t = await tokenDescarga(env, id);
@@ -215,8 +279,8 @@ export async function confirmarPago(env, id, monto, medio, pagoRef) {
     `Hola ${p.nombre}!\n\nGracias por tu compra. ${beat.titulo} (${[beat.bpm && `${beat.bpm} BPM`, beat.tono].filter(Boolean).join(", ")}) ya es tuyo en exclusiva: salió del catálogo.\n\n` +
     `Descárgalo aquí (los links no vencen, guárdalos):\n${links}\n\n` +
     `Crédito: prod. @${beat.productor}. En las próximas 48 horas te llega el contrato de licencia exclusiva para firmar.\n\n— icycold · iceroom` });
-  await avisar(env, `💿 <b>Beat vendido</b>: ${esc(beat.titulo)}${p.stems ? " + stems" : ""} · ${esc(p.nombre)} (${esc(p.email)}) · ${clp(monto)} por ${medio === "mp" ? "Mercado Pago" : "Flow"}.\nMándale el contrato de licencia exclusiva.`);
-  await enviarCorreo(env, { to: correoAvisos(env), subject: `Beat vendido: ${beat.titulo} · ${p.nombre}`, text: `${p.nombre} (${p.email}) compró ${beat.titulo}${p.stems ? " + stems" : ""} por ${clp(monto)} (${medio}). Mándale el contrato de licencia exclusiva.` });
+  await avisar(env, `💿 <b>Beat vendido</b>: ${esc(beat.titulo)}${p.stems ? " + stems" : ""} · ${esc(p.nombre)} (${esc(p.email)}) · ${dinero(monto, medio)} por ${NOMBRE_MEDIO[medio] || medio}.\nMándale el contrato de licencia exclusiva.`);
+  await enviarCorreo(env, { to: correoAvisos(env), subject: `Beat vendido: ${beat.titulo} · ${p.nombre}`, text: `${p.nombre} (${p.email}) compró ${beat.titulo}${p.stems ? " + stems" : ""} por ${dinero(monto, medio)} (${NOMBRE_MEDIO[medio] || medio}). Mándale el contrato de licencia exclusiva.` });
   return "ok";
 }
 
