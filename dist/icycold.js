@@ -114,13 +114,16 @@
     }).catch(() => {});
   }
 
-  // Playlist de producciones: Spotify se incrusta; cualquier otro link se muestra como botón.
+  // Playlist de producciones: Spotify y Apple Music se incrustan; cualquier otro link se muestra como botón.
   const pl = $("#playlist"), plUrl = (pl?.dataset.playlist || "").trim();
   if (pl && /^https:\/\//.test(plUrl)) {
     const caja = $(".ic-pl-embed", pl), sp = plUrl.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/([A-Za-z0-9]+)/);
-    if (sp) {
+    const am = plUrl.match(/^https:\/\/music\.apple\.com\/([a-z]{2}\/playlist\/[^?#\s]+\/pl\.[A-Za-z0-9.-]+)/);
+    if (sp || am) {
       const f = document.createElement("iframe");
-      Object.assign(f, { src: `https://open.spotify.com/embed/playlist/${sp[1]}?theme=0`, loading: "lazy", title: "Playlist de producciones de icycold" });
+      const src = sp ? `https://open.spotify.com/embed/playlist/${sp[1]}?theme=0` : `https://embed.music.apple.com/${am[1]}`;
+      Object.assign(f, { src, loading: "lazy", title: "Playlist de producciones de icycold" });
+      if (am) f.setAttribute("sandbox", "allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation");
       f.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
       caja.append(f);
     } else {

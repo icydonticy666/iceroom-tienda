@@ -1,4 +1,5 @@
 import { json, paymentOrigin } from "../_lib/http.js";
+import { conectarTelegram } from "../_lib/telegram.js";
 import { PLANES, cancelarMembresia, crearPlanesFlow, flowListo, tablaMembresias } from "../_lib/icycold.js";
 
 // Panel /estudio (Bearer ESTUDIO_TOKEN): membresías ICYCOLD pagadas con Flow.
@@ -27,8 +28,16 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   if (!env.PAYMENTS_DB || !env.ESTUDIO_TOKEN) return json({ error: "Panel no configurado." }, 503);
   if (!autorizado(request, env)) return json({ error: "Clave incorrecta." }, 401);
-  if (!flowListo(env)) return json({ error: "Flow no está configurado." }, 503);
   const d = await request.json().catch(() => ({})) || {};
+  if (d.accion === "telegram") {
+    try {
+      await conectarTelegram(env, paymentOrigin(env) || "https://iceroom.cl");
+      return json({ ok: true });
+    } catch (error) {
+      return json({ error: String(error?.message || error).slice(0, 200) }, 400);
+    }
+  }
+  if (!flowListo(env)) return json({ error: "Flow no está configurado." }, 503);
   try {
     if (d.accion === "crear-planes") {
       const origin = paymentOrigin(env);

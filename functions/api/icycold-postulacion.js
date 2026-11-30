@@ -1,5 +1,6 @@
 import { json, paymentOrigin } from "../_lib/http.js";
 import { correoAvisos, enviarCorreo } from "../_lib/proyectos.js";
+import { avisarPostulacionTelegram } from "../_lib/telegram.js";
 import { DESCUENTO_PRIMER_MES, PLANES, avisoInmediato, linkPago, mpListo, pagoDirectoListo, tablaPostulaciones } from "../_lib/icycold.js";
 
 // Postulación a las membresías ICYCOLD (iceroom.cl/icycold).
@@ -50,6 +51,7 @@ export async function onRequestPost({ request, env }) {
   const precio = precioTexto(plan, region);
   const panel = `${paymentOrigin(env) || "https://iceroom.cl"}/estudio`;
 
+  await avisarPostulacionTelegram(env, { id, nombre, artista, email, musica, objetivo, pais, region, planNombre: plan.nombre, precio });
   await avisoInmediato(env, `🎙️ **Nueva postulación ICYCOLD #${id}**\n${nombre}${artista ? ` (${artista})` : ""} · ${plan.nombre} · ${region === "cl" ? "Chile" : "Internacional " + (pais || "")}\nMúsica: ${musica}${objetivo ? `\n> ${objetivo.slice(0, 300)}` : ""}\nRevisar: ${panel}`);
 
   await enviarCorreo(env, {
@@ -110,22 +112,22 @@ export async function onRequestGet({ request, env }) {
   return json({ postulaciones: filas, pagoListo: await pagoDirectoListo(env).catch(() => false) });
 }
 
-/** Cambia el estado. Al aceptar, le escribe al artista con su link de pago (Chile) o el aviso de PayPal. */
-export async function onRequestPatch({ request, env }) {
-  if (!env.PAYMENTS_DB || !env.ESTUDIO_TOKEN) return json({ error: "Panel no configurado." }, 503);
-  if (!autorizado(request, env)) return json({ error: "Clave incorrecta." }, 401);
-  const d = await request.json().catch(() => ({})) || {};
-  if (!ESTADOS.has(d.estado)) return json({ error: "Estado no válido." }, 400);
+/**
+ * Cambia el estado de una postulación (lo usan /estudio y el bot de Telegram). Al aceptar, le escribe al
+ * artista con su link de pago (Chile) o el aviso de PayPal. Devuelve { ok, link, enviado, p } o { error, status }.
+ */
+export async function cambiarEstadoPostulacion(env, id, estado) {
+  if (!ESTADOS.has(estado)) return { error: "Estado no válido.", status: 400 };
   const db = env.PAYMENTS_DB;
   await tablaPostulaciones(db);
-  const p = await db.prepare("SELECT * FROM membresia_postulaciones WHERE id = ?1").bind(Number(d.id)).first();
-  if (!p) return json({ error: "No existe esa postulación." }, 404);
+  const p = await db.prepare("SELECT * FROM membresia_postulaciones WHERE id = ?1").bind(Number(id)).first();
+  if (!p) return { error: "No existe esa postulación.", status: 404 };
   const plan = PLANES[p.plan];
 
-  let link = "";
-  if (d.estado === "aceptada" && p.estado !== "aceptada") {
+  if (estado === "aceptada" && p.estado !== "aceptada") {
+    let link = "";
     if (p.region === "cl") {
-      if (!(await pagoDirectoListo(env).catch(() => false)) && !mpListo(env)) return json({ error: "Primero aprieta «Crear planes en Flow» (sección Membresías pagadas): sin eso el link de pago no puede cobrar." }, 409);
+      if (!(await pagoDirectoListo(env).catch(() => false)) && !mpListo(env)) return { error: "Primero aprieta «Crear planes en Flow» en /estudio: sin eso el link de pago no puede cobrar.", status: 409 };
       link = await linkPago(env, paymentOrigin(env) || "https://iceroom.cl", p.id);
     }
     await db.prepare("UPDATE membresia_postulaciones SET estado = 'aceptada' WHERE id = ?1").bind(p.id).run();
@@ -141,8 +143,17 @@ export async function onRequestPatch({ request, env }) {
           : `En las próximas horas te mando por este correo el link de PayPal para pagar el primer mes (${plan ? precioTexto(plan, "int") : ""}). Apenas pagas, partimos con tu primera canción.`) +
         firma,
     });
-    return json({ ok: true, link, enviado });
+    return { ok: true, link, enviado, p: { ...p, estado: "aceptada" } };
   }
-  await db.prepare("UPDATE membresia_postulaciones SET estado = ?1 WHERE id = ?2").bind(d.estado, p.id).run();
-  return json({ ok: true });
+  await db.prepare("UPDATE membresia_postulaciones SET estado = ?1 WHERE id = ?2").bind(estado, p.id).run();
+  return { ok: true, link: "", p: { ...p, estado } };
+}
+
+export async function onRequestPatch({ request, env }) {
+  if (!env.PAYMENTS_DB || !env.ESTUDIO_TOKEN) return json({ error: "Panel no configurado." }, 503);
+  if (!autorizado(request, env)) return json({ error: "Clave incorrecta." }, 401);
+  const d = await request.json().catch(() => ({})) || {};
+  const r = await cambiarEstadoPostulacion(env, d.id, d.estado);
+  if (r.error) return json({ error: r.error }, r.status);
+  return json({ ok: true, link: r.link, enviado: r.enviado });
 }

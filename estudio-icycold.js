@@ -150,6 +150,11 @@
     catch (err) { $('icm-vacio').textContent = err.message; $('icm-vacio').classList.remove('pj-hidden'); }
   }
   $('icm-recargar').addEventListener('click', cargar);
+  $('icm-telegram').addEventListener('click', async () => {
+    msg('Conectando Telegram…');
+    try { await api('POST', { accion: 'telegram' }); msg('Telegram conectado: te llegó un mensaje de prueba al bot.'); }
+    catch (err) { msg(err.message); }
+  });
   $('icm-planes').addEventListener('click', async () => {
     if (!confirm('¿Crear en Flow los 10 planes mensuales de ICYCOLD? Se hace una sola vez.')) return;
     msg('Creando planes…');
