@@ -31,7 +31,7 @@ function red() {
 }
 
 const ESTUDIO = "e".repeat(40);
-const entorno = () => ({ PAYMENTS_DB: database(), ORDER_SECRET: "sec", ESTUDIO_TOKEN: ESTUDIO, TELEGRAM_BOT_TOKEN: "bot", MP_ACCESS_TOKEN: "mp", RESEND_API_KEY: "re", EMAIL_FROM: "x <s@iceroom.cl>", PUBLIC_ORIGIN: "https://iceroom.example" });
+const entorno = () => ({ PAYMENTS_DB: database(), ORDER_SECRET: "sec", ESTUDIO_TOKEN: ESTUDIO, TELEGRAM_BOT_TOKEN: " \"123456789:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"\r\n", MP_ACCESS_TOKEN: "mp", RESEND_API_KEY: "re", EMAIL_FROM: "x <s@iceroom.cl>", PUBLIC_ORIGIN: "https://iceroom.example" });
 const req = (url, body, headers = {}) => new Request(url, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 
 test("conectar, aviso con botones, aceptar con confirmación y solo desde tu chat", async () => {

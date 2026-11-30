@@ -8,11 +8,19 @@ const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-"
 
 export const telegramListo = (env) => Boolean(env.TELEGRAM_BOT_TOKEN && env.PAYMENTS_DB);
 
+// El token se limpia: al pegarlo en la terminal a veces entra con espacios, saltos de línea o comillas.
+const tokenDe = (env) => String(env.TELEGRAM_BOT_TOKEN || "").trim().replace(/^["']+|["']+$/g, "").trim();
+
 export async function tg(env, metodo, cuerpo) {
-  const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/${metodo}`, {
+  const token = tokenDe(env);
+  if (!/^\d{6,}:[A-Za-z0-9_-]{30,}$/.test(token)) {
+    throw new Error(`El TELEGRAM_BOT_TOKEN guardado no tiene el formato de BotFather (números:letras; ahora mide ${token.length} caracteres). Vuelve a guardarlo.`);
+  }
+  const r = await fetch(`https://api.telegram.org/bot${token}/${metodo}`, {
     method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo || {}),
   });
   const j = await r.json().catch(() => ({}));
+  if (r.status === 404 || r.status === 401) throw new Error("Telegram no reconoce el TELEGRAM_BOT_TOKEN guardado (¿se copió incompleto o fue revocado?). Vuelve a guardarlo con el token de BotFather.");
   if (!j.ok) throw new Error(`Telegram ${metodo}: ${String(j.description || r.status).slice(0, 160)}`);
   return j.result;
 }
