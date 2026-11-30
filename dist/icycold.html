@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/icycold.css?v=20261130c">
+<link rel="stylesheet" href="/icycold.css?v=20261130d">
 </head>
 <body>
 <a href="#contenido" class="ic-skip">Ir al contenido</a>
@@ -55,11 +55,20 @@
           <div><dt>Correo</dt><dd id="ck-email">—</dd></div>
         </dl>
         <div class="ck-step"><span>2</span><h3>Medio de pago</h3></div>
-        <label class="ck-metodo">
-          <input type="radio" name="ck-metodo" value="flow" checked>
-          <span><b>Tarjeta de crédito o débito</b><small>Webpay vía Flow · Visa y Mastercard</small></span>
-          <em>Cobro mensual automático</em>
-        </label>
+        <div class="ck-metodos" role="radiogroup" aria-label="Medio de pago">
+          <label class="ck-metodo" data-medio="flow">
+            <input type="radio" name="ck-metodo" value="flow" checked>
+            <span><b>Tarjeta de crédito o débito</b><small>Webpay vía Flow · Visa y Mastercard</small></span>
+            <em>1er mes −$10.000</em>
+          </label>
+          <label class="ck-metodo" data-medio="mp">
+            <input type="radio" name="ck-metodo" value="mp">
+            <span><b>Mercado Pago</b><small>Con tu cuenta: tarjeta o dinero en cuenta</small></span>
+            <em>Precio mensual</em>
+          </label>
+        </div>
+        <label class="ck-mp" id="ck-mp" hidden>Correo de tu cuenta de Mercado Pago<input type="email" id="ck-mp-email" maxlength="160" autocomplete="email" placeholder="el correo con que entras a Mercado Pago"></label>
+        <p class="ck-aviso">Los dos medios cobran solo cada mes, hasta que canceles.</p>
         <button class="ic-btn ic-btn-wide" type="button" id="ic-pago-btn" disabled>Pagar</button>
         <p class="ic-msg" id="ic-pago-msg" role="status" aria-live="polite"></p>
         <ul class="ck-trust">
@@ -74,7 +83,7 @@
         <ul class="ic-inc" id="ck-inc"></ul>
         <dl class="ck-totales">
           <div><dt>Precio mensual</dt><dd id="ck-mensual">—</dd></div>
-          <div><dt>Descuento primer mes</dt><dd>−$10.000</dd></div>
+          <div id="ck-desc"><dt>Descuento primer mes</dt><dd>−$10.000</dd></div>
           <div class="ck-hoy"><dt>Hoy pagas</dt><dd id="ck-hoy">—</dd></div>
           <div><dt id="ck-prox-l">Desde el próximo mes</dt><dd id="ck-prox">—</dd></div>
         </dl>
@@ -292,6 +301,6 @@
   <nav aria-label="Enlaces"><a href="/">Tienda iceroom</a><a href="https://www.instagram.com/icycoldcl/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="mailto:soporte@iceroom.cl">soporte@iceroom.cl</a></nav>
 </footer>
 
-<script src="/icycold.js?v=20261130c" defer></script>
+<script src="/icycold.js?v=20261130d" defer></script>
 </body>
 </html>

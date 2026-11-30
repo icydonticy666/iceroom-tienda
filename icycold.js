@@ -203,22 +203,51 @@
       $("#ck-email").textContent = j.email;
       $("#ck-plan").textContent = j.plan;
       $("#ck-inc").replaceChildren(...incluye(j.clave || "").map((t) => Object.assign(document.createElement("li"), { textContent: t })));
-      $("#ck-mensual").textContent = `${clp(j.precio)} / mes`;
-      $("#ck-hoy").textContent = clp(j.primerMes);
       const prox = new Date(); prox.setMonth(prox.getMonth() + 1);
       $("#ck-prox-l").textContent = `Desde el ${prox.toLocaleDateString("es-CL", { day: "numeric", month: "long" })}`;
       $("#ck-prox").textContent = `${clp(j.precio)} / mes`;
-      if (!j.directo) return error("El pago con tarjeta no está disponible en este momento. Escríbenos a soporte@iceroom.cl.");
-      boton.textContent = `Pagar ${clp(j.primerMes)}`;
+      $("#ck-mensual").textContent = `${clp(j.precio)} / mes`;
+      datosPago = j;
+      // Solo se ofrecen los medios que están activos; si hay uno solo, queda elegido.
+      for (const [medio, ok] of [["flow", j.flow], ["mp", j.mp]]) {
+        const op = $(`.ck-metodo[data-medio=${medio}]`);
+        op.hidden = !ok;
+        op.querySelector("input").disabled = !ok;
+      }
+      if (!j.flow && j.mp) $(".ck-metodo[data-medio=mp] input").checked = true;
+      if (!j.flow && !j.mp) return error("El pago no está disponible en este momento. Escríbenos a soporte@iceroom.cl.");
+      pintarMedio();
       boton.disabled = false; msg.textContent = "";
     }).catch(() => error("No pudimos revisar tu link. Recarga la página."));
+
+    let datosPago = null;
+    const medio = () => $("input[name=ck-metodo]:checked")?.value || "flow";
+    // Flow: primer mes con −$10.000. Mercado Pago: precio mensual desde el primer mes (su suscripción no permite otro primer cobro).
+    function pintarMedio() {
+      if (!datosPago) return;
+      const mp = medio() === "mp", hoy = mp ? datosPago.precio : datosPago.primerMes;
+      $("#ck-desc").hidden = mp;
+      $("#ck-hoy").textContent = clp(hoy);
+      $("#ck-mp").hidden = !mp;
+      for (const op of $$(".ck-metodo")) op.classList.toggle("is-on", op.querySelector("input").checked);
+      boton.textContent = mp ? `Continuar a Mercado Pago · ${clp(hoy)}` : `Pagar ${clp(hoy)}`;
+    }
+    $$("input[name=ck-metodo]").forEach((r) => r.addEventListener("change", pintarMedio));
+
     boton.addEventListener("click", async () => {
-      boton.disabled = true; msg.className = "ic-msg"; msg.textContent = "Conectando con Flow…";
+      const mp = medio() === "mp", emailMP = $("#ck-mp-email");
+      if (mp && !emailMP.checkValidity() || mp && !emailMP.value.trim()) {
+        emailMP.setAttribute("aria-invalid", "true"); emailMP.focus();
+        msg.className = "ic-msg error"; msg.textContent = "Escribe el correo de tu cuenta de Mercado Pago."; return;
+      }
+      emailMP.removeAttribute("aria-invalid");
+      boton.disabled = true; msg.className = "ic-msg"; msg.textContent = mp ? "Conectando con Mercado Pago…" : "Conectando con Flow…";
       try {
-        const r = await fetch("/api/icycold-suscribir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p: linkPago }) });
+        const r = await fetch("/api/icycold-suscribir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p: linkPago, medio: medio(), emailMP: emailMP.value.trim() }) });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(j.error || "No se pudo abrir el pago. Intenta de nuevo.");
-        if (!/^https:\/\/(www|sandbox)\.flow\.cl\//.test(j.url || "")) throw new Error("No se pudo abrir el pago. Intenta de nuevo.");
+        const destino = mp ? /^https:\/\/([a-z]+\.)?mercadopago\.(cl|com)\//i : /^https:\/\/(www|sandbox)\.flow\.cl\//;
+        if (!destino.test(j.url || "")) throw new Error("No se pudo abrir el pago. Intenta de nuevo.");
         location.href = j.url;
       } catch (err) { msg.className = "ic-msg error"; msg.textContent = err.message; boton.disabled = false; }
     });

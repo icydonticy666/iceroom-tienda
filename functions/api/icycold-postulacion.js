@@ -1,6 +1,6 @@
 import { json, paymentOrigin } from "../_lib/http.js";
 import { correoAvisos, enviarCorreo } from "../_lib/proyectos.js";
-import { DESCUENTO_PRIMER_MES, PLANES, avisoInmediato, linkPago, pagoDirectoListo, tablaPostulaciones } from "../_lib/icycold.js";
+import { DESCUENTO_PRIMER_MES, PLANES, avisoInmediato, linkPago, mpListo, pagoDirectoListo, tablaPostulaciones } from "../_lib/icycold.js";
 
 // Postulación a las membresías ICYCOLD (iceroom.cl/icycold).
 // Desde el 30-nov-2026 TODOS postulan (Chile e internacional). No cobra: guarda la postulación, avisa a
@@ -125,7 +125,7 @@ export async function onRequestPatch({ request, env }) {
   let link = "";
   if (d.estado === "aceptada" && p.estado !== "aceptada") {
     if (p.region === "cl") {
-      if (!(await pagoDirectoListo(env).catch(() => false))) return json({ error: "Primero aprieta «Crear planes en Flow» (sección Membresías pagadas): sin eso el link de pago no puede cobrar." }, 409);
+      if (!(await pagoDirectoListo(env).catch(() => false)) && !mpListo(env)) return json({ error: "Primero aprieta «Crear planes en Flow» (sección Membresías pagadas): sin eso el link de pago no puede cobrar." }, 409);
       link = await linkPago(env, paymentOrigin(env) || "https://iceroom.cl", p.id);
     }
     await db.prepare("UPDATE membresia_postulaciones SET estado = 'aceptada' WHERE id = ?1").bind(p.id).run();
@@ -135,7 +135,7 @@ export async function onRequestPatch({ request, env }) {
       text: `Hola ${p.nombre}!\n\n` +
         "Escuché tu música y me encantaría trabajar contigo. Tu cupo está reservado.\n\n" +
         (link
-          ? `Para empezar, paga el primer mes (${precioTexto(plan, "cl")}) con tarjeta en este link:\n${link}\n\n` +
+          ? `Para empezar, paga el primer mes (${precioTexto(plan, "cl")}) en este link, con tarjeta o con Mercado Pago:\n${link}\n\n` +
             "Apenas pagas, te escribo para partir con tu primera canción. Desde el segundo mes se cobra solo, y puedes cancelar cuando quieras.\n\n" +
             "Garantía: si en las primeras 48 horas vemos que tu proyecto no calza, te devuelvo el 100%."
           : `En las próximas horas te mando por este correo el link de PayPal para pagar el primer mes (${plan ? precioTexto(plan, "int") : ""}). Apenas pagas, partimos con tu primera canción.`) +

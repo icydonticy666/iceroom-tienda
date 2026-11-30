@@ -38,6 +38,8 @@ export async function tablaMembresias(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS membresia_cobros (id INTEGER PRIMARY KEY AUTOINCREMENT, creado TEXT NOT NULL, " +
     "membresia INTEGER, flow_order TEXT, commerce_order TEXT, monto INTEGER, estado INTEGER, payer TEXT, origen TEXT)").run();
   await db.prepare("CREATE TABLE IF NOT EXISTS icycold_config (clave TEXT PRIMARY KEY, valor TEXT)").run();
+  // 30-nov-2026: suscripciones de Mercado Pago (preapproval). Si la columna ya existe, falla y se ignora.
+  try { await db.prepare("ALTER TABLE membresias ADD COLUMN mp_preapproval TEXT").run(); } catch { /* ya existe */ }
 }
 
 /** El pago directo se abre solo cuando los planes mensuales existen en Flow (botón "Crear planes en Flow" de /estudio). */
@@ -192,28 +194,28 @@ export async function completarMembresia(env, id, token) {
   }
   await db.prepare("UPDATE membresias SET estado = 'activa', primer_cobro = ?1, primer_monto = ?2, flow_subscription = ?3, nota = ?4, actualizado = ?5 WHERE id = ?6")
     .bind(String(cobro.flowOrder || ""), monto, sub?.subscriptionId ? String(sub.subscriptionId) : null, notaSub, ahora(), m.id).run();
-  await avisarAlta(env, m, plan, monto, notaSub);
+  await avisarAlta(env, m, plan, monto, notaSub, "Flow");
   return "ok";
 }
 
-async function avisarAlta(env, m, plan, monto, notaSub) {
+async function avisarAlta(env, m, plan, monto, notaSub, medio) {
   await enviarCorreo(env, {
     to: correoAvisos(env),
     subject: `Nueva membresía ICYCOLD #${m.id}: ${plan.nombre} · ${m.nombre}`,
     text: [
-      `Pagó el primer mes: ${clp(monto)} CLP (Flow). Desde el próximo mes: ${clp(plan.cl)} CLP automático.`,
+      `Pagó el primer mes: ${clp(monto)} CLP (${medio}). Desde el próximo mes: ${clp(plan.cl)} CLP automático por ${medio}.`,
       notaSub ? `\nATENCIÓN: ${notaSub}. Créala a mano en Flow o desde /estudio.` : "",
       `\nNombre: ${m.nombre}`, `Correo: ${m.email}`,
       m.artista && `Artista / IG: ${m.artista}`, m.musica && `Música: ${m.musica}`,
       m.objetivo && `\nQué quiere lograr:\n${m.objetivo}`,
-      "\nGarantía: si el proyecto no calza, devuelve el 100% en el panel de Flow dentro de 48 horas y cancela la membresía en /estudio.",
+      `\nGarantía: si el proyecto no calza, devuelve el 100% en el panel de ${medio} dentro de 48 horas y cancela la membresía en /estudio.`,
     ].filter(Boolean).join("\n"),
   });
   await enviarCorreo(env, {
     to: m.email,
     subject: `Bienvenido a ICYCOLD · ${plan.nombre}`,
     text: `Hola ${m.nombre}!\n\n` +
-      `Tu membresía ${plan.nombre} está activa. Pagaste ${clp(monto)} CLP por el primer mes; desde el próximo mes se cobran ${clp(plan.cl)} CLP automáticamente a tu tarjeta.\n\n` +
+      `Tu membresía ${plan.nombre} está activa. Pagaste ${clp(monto)} CLP por el primer mes; desde el próximo mes se cobran ${clp(plan.cl)} CLP automáticamente ${medio === "Flow" ? "a tu tarjeta" : "con Mercado Pago"}.\n\n` +
       "Te escribo a este correo para partir con tu primera canción. Si tienes demos, letras o referencias, respóndeme con ellas.\n\n" +
       "Garantía: si en las primeras 48 horas vemos que tu proyecto no calza, te devuelvo el 100%.\n" +
       "Para cancelar la membresía, responde este correo y no se te cobra el mes siguiente." +
@@ -270,6 +272,63 @@ export async function cancelarMembresia(env, id, inmediato) {
   if (m.flow_subscription) {
     await flowRequest(env, "/subscription/cancel", { ...llave(env), subscriptionId: m.flow_subscription, at_period_end: inmediato ? "0" : "1" }, "POST");
   }
+  // Mercado Pago no tiene "al final del periodo": cancelar detiene los cobros siguientes (el mes ya pagado se respeta igual).
+  if (m.mp_preapproval) await mpPedido(env, `/preapproval/${m.mp_preapproval}`, "PUT", { status: "cancelled" });
   await db.prepare("UPDATE membresias SET estado = 'cancelada', nota = ?1, actualizado = ?2 WHERE id = ?3")
     .bind(inmediato ? "Cancelada de inmediato" : "Cancelada al terminar el mes pagado", ahora(), m.id).run();
+}
+
+// ─── Mercado Pago: suscripción mensual automática (preapproval sin plan), desde el 30-nov-2026 ─────
+// Cobra el precio mensual completo desde el primer mes: el descuento de $10.000 es solo con Flow, porque
+// la suscripción de MP no permite un primer cobro distinto. El artista entra con SU cuenta de Mercado Pago,
+// por eso se le pide ese correo (payer_email tiene que coincidir con la cuenta que paga).
+export const mpListo = (env) => Boolean(env.MP_ACCESS_TOKEN && env.PAYMENTS_DB);
+
+async function mpPedido(env, ruta, metodo, cuerpo) {
+  const r = await fetch(`https://api.mercadopago.com${ruta}`, {
+    method: metodo,
+    headers: { Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`, "content-type": "application/json" },
+    body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Mercado Pago ${r.status}: ${String(j.message || j.error || "").slice(0, 160)}`);
+  return j;
+}
+
+/** Crea la membresía y la suscripción pendiente en MP; devuelve el init_point para que el artista la autorice. */
+export async function iniciarMembresiaMP(env, origin, datos, emailMP) {
+  const db = env.PAYMENTS_DB;
+  await tablaMembresias(db);
+  const plan = PLANES[datos.plan];
+  const fila = await db.prepare("INSERT INTO membresias (creado, actualizado, plan, nombre, email, artista, musica, objetivo, pais, estado, nota) " +
+    "VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'mp_pendiente', ?9) RETURNING id")
+    .bind(ahora(), datos.plan, datos.nombre, datos.email, datos.artista || null, datos.musica || null, datos.objetivo || null, datos.pais || null, `Mercado Pago (${emailMP})`).first();
+  const id = fila.id;
+  const sus = await mpPedido(env, "/preapproval", "POST", {
+    reason: `ICYCOLD ${plan.nombre}`.slice(0, 120),
+    external_reference: `icm-${id}`,
+    payer_email: emailMP,
+    back_url: `${origin}/api/icycold-mp-vuelta?m=${id}`,
+    auto_recurring: { frequency: 1, frequency_type: "months", transaction_amount: plan.cl, currency_id: "CLP" },
+    status: "pending",
+  });
+  if (!sus.id || !sus.init_point) throw new Error("Mercado Pago no devolvió la suscripción.");
+  await db.prepare("UPDATE membresias SET mp_preapproval = ?1, actualizado = ?2 WHERE id = ?3").bind(String(sus.id), ahora(), id).run();
+  return { id, url: sus.init_point };
+}
+
+/** Vuelta desde MP: consulta la suscripción guardada (no la que trae el link) y activa la membresía si está autorizada. */
+export async function completarMembresiaMP(env, id) {
+  const db = env.PAYMENTS_DB;
+  await tablaMembresias(db);
+  const m = await db.prepare("SELECT * FROM membresias WHERE id = ?1").bind(Number(id)).first();
+  if (!m || !m.mp_preapproval || !PLANES[m.plan]) return "error";
+  if (m.estado === "activa") return "ok";
+  const sus = await mpPedido(env, `/preapproval/${m.mp_preapproval}`, "GET");
+  if (sus.status !== "authorized") return sus.status === "pending" ? "pendiente" : "error";
+  const plan = PLANES[m.plan];
+  const tomada = await db.prepare("UPDATE membresias SET estado = 'activa', primer_monto = ?1, actualizado = ?2 WHERE id = ?3 AND estado != 'activa'")
+    .bind(plan.cl, ahora(), m.id).run();
+  if (tomada.meta?.changes) await avisarAlta(env, m, plan, plan.cl, null, "Mercado Pago");
+  return "ok";
 }
