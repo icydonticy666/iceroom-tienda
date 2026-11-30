@@ -5,10 +5,9 @@
   if (!seccion || !lista || !panel) return;
   const clave = () => { try { return sessionStorage.getItem('iceroom-estudio') || ''; } catch { return ''; } };
   const fecha = (iso) => iso ? new Date(iso).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Santiago' }) : '—';
-  const PRECIO = { cl: { 'mix-master': 89990, 'recording-mix': 119990, 'full-remoto': 119990, 'full-presencial': 149990, 'artist-dev': 189990 }, int: { 'mix-master': 65, 'full-remoto': 99, 'artist-dev': 149 } };
   const precio = (p) => p.region === 'int'
-    ? `desde US$${PRECIO.int[p.plan] ?? '?'} / mes`
-    : `1er mes $${((PRECIO.cl[p.plan] || 0) - 10000).toLocaleString('es-CL')}, luego $${(PRECIO.cl[p.plan] || 0).toLocaleString('es-CL')}`;
+    ? `US$${p.precioUsd || '?'} / mes`
+    : `1er mes $${((p.precioCl || 0) - 10000).toLocaleString('es-CL')}, luego $${(p.precioCl || 0).toLocaleString('es-CL')}`;
   function el(tag, props = {}, ...hijos) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) { if (k === 'class') n.className = v; else if (k === 'text') n.textContent = v; else n.setAttribute(k, v); }
@@ -136,7 +135,7 @@
   }
   $('icm-recargar').addEventListener('click', cargar);
   $('icm-planes').addEventListener('click', async () => {
-    if (!confirm('¿Crear en Flow los 5 planes mensuales de ICYCOLD? Se hace una sola vez.')) return;
+    if (!confirm('¿Crear en Flow los 10 planes mensuales de ICYCOLD? Se hace una sola vez.')) return;
     msg('Creando planes…');
     try {
       const { planes } = await api('POST', { accion: 'crear-planes' });

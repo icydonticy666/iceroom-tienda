@@ -86,6 +86,21 @@ h1,h2,h3{margin:0;font-weight:700}
 .ic-first{display:inline-block;font:600 10px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--ice);border:1px solid var(--ice-line);border-radius:999px;padding:5px 8px}
 .ic-was{display:block;margin-top:10px;font-size:13px;color:var(--text-3);text-decoration:line-through}
 .ic-plan .ic-btn{width:100%;margin-top:4px}
+[data-solo][hidden],.ic-pl-pronto[hidden],.ic-pl-embed[hidden]{display:none!important}
+/* Opciones dentro de cada tarjeta: 1 o 2 canciones y la sesión en estudio */
+.ic-opts{display:flex;flex-direction:column;gap:8px}
+.ic-seg{display:flex;padding:3px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg)}
+.ic-seg button{flex:1;border:0;background:transparent;color:var(--text-2);font:600 12px/1 var(--body);padding:9px 6px;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.ic-seg button[aria-checked="true"]{background:var(--text);color:#0b0b0b}
+.ic-ses{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line-2);border-radius:12px;cursor:pointer;font-size:13px;color:var(--text);transition:border-color .2s,background .2s}
+.ic-ses:has(input:checked){border-color:var(--ice);background:#cfe0f50d}
+.ic-ses input{accent-color:var(--ice);margin:0;width:16px;height:16px;flex:none}
+.ic-ses span{display:flex;flex-direction:column;line-height:1.25;flex:1}
+.ic-ses small{font-size:11px;color:var(--text-3)}
+.ic-ses b{font:600 12px/1 var(--body);color:var(--ice);white-space:nowrap}
+.ic-plan-top .ic-seg{background:#0000000a;border-color:#0000002e}
+.ic-plan-top .ic-seg button{color:#555}
+.ic-plan-top .ic-seg button[aria-checked="true"]{background:#0b0b0b;color:var(--text)}
 .ic-plan-top{background:var(--text);color:#0b0b0b;border-color:var(--text)}
 .ic-plan-top .ic-tag,.ic-plan-top .ic-price small{color:#555}
 .ic-plan-top .ic-inc{color:#333}
@@ -120,6 +135,14 @@ h1,h2,h3{margin:0;font-weight:700}
 .ic-tracks span{font:800 22px/1 var(--display);text-transform:uppercase;letter-spacing:.01em;white-space:nowrap}
 .ic-tracks em{font-style:normal;margin-left:auto;font-size:12px;color:var(--text-3);text-align:right}
 .ic-tracks em:empty{display:none}
+
+/* Playlist de producciones */
+.ic-playlist{display:grid;grid-template-columns:180px 1fr;gap:0 24px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
+.ic-playlist h3{font:800 clamp(26px,3vw,36px)/1 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.ic-playlist .ic-sub{margin-top:8px}
+.ic-pl-pronto{display:inline-block;margin:16px 0 0;padding:10px 16px;border:1px dashed var(--line-2);border-radius:999px;font-size:13px;color:var(--text-3)}
+.ic-pl-embed{margin-top:18px}
+.ic-pl-embed iframe{display:block;width:100%;height:352px;border:0;border-radius:12px;background:var(--bg-2)}
 
 /* Reserva: cómo funciona a la izquierda, formulario a la derecha */
 .ic-apply{display:grid;grid-template-columns:.9fr 1.1fr;gap:clamp(28px,5vw,64px);align-items:start}
@@ -202,7 +225,6 @@ h1,h2,h3{margin:0;font-weight:700}
 
 /* Responsive */
 @media (max-width:1080px){
-  .ic-plans{grid-template-columns:repeat(3,1fr)}
   .ic-work{grid-template-columns:repeat(2,1fr)}
   .ic-card{aspect-ratio:16/11}
 }
@@ -221,6 +243,7 @@ h1,h2,h3{margin:0;font-weight:700}
   .ic-perks li+li{border-left:0;border-top:1px solid var(--line)}
   .ic-songs{grid-template-columns:1fr;gap:12px}
   .ic-songs .ic-note{grid-column:auto}
+  .ic-playlist{grid-template-columns:1fr;gap:12px}
   .ic-tracks{grid-template-columns:1fr}
   .ic-apply{grid-template-columns:1fr}
   .ic-apply-side{position:static}

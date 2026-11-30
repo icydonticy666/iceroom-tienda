@@ -27,8 +27,8 @@ export async function onRequestPost({ request, env }) {
   const region = d.region === "int" ? "int" : "cl";
   const base = PLANES[d.plan];
   if (!base) return json({ error: "Elige una membresía." }, 400);
-  const plan = { ...base, nombre: region === "int" && base.nombreInt ? base.nombreInt : base.nombre };
-  if (region === "int" && !plan.usd) return json({ error: "Ese plan es solo en Chile (incluye estudio presencial)." }, 400);
+  const plan = base;
+  if (region === "int" && !plan.usd) return json({ error: "La sesión en estudio es solo en Chile." }, 400);
   const nombre = limpio(d.nombre, 80);
   const email = limpio(d.email, 160).toLowerCase();
   const artista = limpio(d.artista, 120);
@@ -104,7 +104,7 @@ export async function onRequestGet({ request, env }) {
   const { results } = await env.PAYMENTS_DB.prepare("SELECT * FROM membresia_postulaciones ORDER BY id DESC LIMIT 200").all();
   return json({ postulaciones: (results || []).map((p) => {
     const plan = PLANES[p.plan];
-    return { ...p, planNombre: plan ? (p.region === "int" && plan.nombreInt) || plan.nombre : p.plan };
+    return { ...p, planNombre: plan ? plan.nombre : p.plan, precioCl: plan?.cl || 0, precioUsd: plan?.usd || 0 };
   }) });
 }
 

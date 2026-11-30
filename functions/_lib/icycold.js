@@ -6,13 +6,23 @@
 import { flowRequest } from "./flow.js";
 import { correoAvisos, enviarCorreo } from "./proyectos.js";
 
-export const PLANES = {
-  "mix-master":      { nombre: "Mix & Master",         cl: 89990,  usd: 65 },
-  "recording-mix":   { nombre: "Recording + Mix",      cl: 119990, usd: null },
-  "full-remoto":     { nombre: "Full Prod Remoto",     cl: 119990, usd: 99, nombreInt: "Full Production" },
-  "full-presencial": { nombre: "Full Prod Presencial", cl: 149990, usd: null },
-  "artist-dev":      { nombre: "Artist Development",   cl: 189990, usd: 149 },
+// 30-nov-2026: 3 planes (precio fundador) × 1 o 2 canciones × sesión de estudio opcional (+$29.990, solo Chile).
+// Clave = "<base>-<canciones>" y "-s" si lleva sesión (ej. "catalogo-2-s"). Beat a medida ya incluye la sesión.
+// Precios repetidos en icycold.js (BASES) y estudio-icycold.js lee los del API: cambiar aquí y en icycold.js.
+export const BASES = {
+  mezcla:   { nombre: "Mezcla",          cl: [49990, 89990],   usd: [65, 110],  sesion: true },
+  catalogo: { nombre: "Beat de catálogo", cl: [79990, 119990],  usd: [99, 169],  sesion: true },
+  medida:   { nombre: "Beat a medida",    cl: [119990, 189990], usd: [149, 249], sesion: false },
 };
+export const SESION_CLP = 29990;
+export const PLANES = {};
+for (const [base, b] of Object.entries(BASES)) {
+  for (const n of [1, 2]) {
+    const nombre = `${b.nombre} · ${n} ${n === 1 ? "canción" : "canciones"}`;
+    PLANES[`${base}-${n}`] = { nombre, cl: b.cl[n - 1], usd: b.usd[n - 1] };
+    if (b.sesion) PLANES[`${base}-${n}-s`] = { nombre: `${nombre} + sesión`, cl: b.cl[n - 1] + SESION_CLP, usd: null };
+  }
+}
 export const DESCUENTO_PRIMER_MES = 10000;
 export const planFlowId = (plan) => `icycold-${plan}`;
 
@@ -30,7 +40,7 @@ export async function tablaMembresias(db) {
   await db.prepare("CREATE TABLE IF NOT EXISTS icycold_config (clave TEXT PRIMARY KEY, valor TEXT)").run();
 }
 
-/** El pago directo se abre solo cuando los 5 planes existen en Flow (botón "Crear planes en Flow" de /estudio). */
+/** El pago directo se abre solo cuando los planes mensuales existen en Flow (botón "Crear planes en Flow" de /estudio). */
 export async function pagoDirectoListo(env) {
   if (!flowListo(env)) return false;
   await tablaMembresias(env.PAYMENTS_DB);
@@ -181,7 +191,7 @@ export async function registrarCobroMensual(env, token) {
   return st;
 }
 
-/** Crea en Flow los 5 planes mensuales (una vez). Si un plan ya existe, Flow responde error y se informa. */
+/** Crea en Flow los planes mensuales (10 desde el 30-nov-2026) (una vez). Si un plan ya existe, Flow responde error y se informa. */
 export async function crearPlanesFlow(env, origin) {
   const salida = [];
   for (const [clave, plan] of Object.entries(PLANES)) {

@@ -2,41 +2,85 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const PLANES = {
-    cl: [
-      ["mix-master", "Mix & Master · $79.990 el primer mes"],
-      ["recording-mix", "Recording + Mix · $109.990 el primer mes"],
-      ["full-remoto", "Full Prod Remoto · $109.990 el primer mes"],
-      ["full-presencial", "Full Prod Presencial · $139.990 el primer mes"],
-      ["artist-dev", "Artist Development · $179.990 el primer mes"],
-    ],
-    int: [
-      ["mix-master", "Mix & Master · desde US$65 / mes"],
-      ["full-remoto", "Full Production · desde US$99 / mes"],
-      ["artist-dev", "Artist Development · desde US$149 / mes"],
-    ],
+  // 30-nov-2026: 3 planes × 1 o 2 canciones × sesión en estudio (+$29.990, solo Chile). Mismos precios que
+  // functions/_lib/icycold.js (BASES): si cambias uno, cambia el otro.
+  const BASES = {
+    mezcla:   { nombre: "Mezcla",           cl: [49990, 89990],   usd: [65, 110],  sesion: true },
+    catalogo: { nombre: "Beat de catálogo", cl: [79990, 119990],  usd: [99, 169],  sesion: true },
+    medida:   { nombre: "Beat a medida",    cl: [119990, 189990], usd: [149, 249], sesion: false },
   };
-  const PRECIO = { cl: { "mix-master": 89990, "recording-mix": 119990, "full-remoto": 119990, "full-presencial": 149990, "artist-dev": 189990 }, int: { "mix-master": 65, "full-remoto": 99, "artist-dev": 149 } };
+  const SESION = 29990, DESC = 10000;
+  const PLANES = {};
+  for (const [base, b] of Object.entries(BASES)) for (const n of [1, 2]) {
+    const nombre = `${b.nombre} · ${n} ${n === 1 ? "canción" : "canciones"}`;
+    PLANES[`${base}-${n}`] = { nombre, cl: b.cl[n - 1], usd: b.usd[n - 1] };
+    if (b.sesion) PLANES[`${base}-${n}-s`] = { nombre: `${nombre} + sesión`, cl: b.cl[n - 1] + SESION, usd: null };
+  }
   const clp = (n) => "$" + n.toLocaleString("es-CL");
   let pagoDirecto = false; // se abre cuando /api/icycold-suscribir confirma que los planes existen en Flow
   const form = $("#ic-form"), select = $("#ic-plan"), resumen = $("#ic-sum");
   let region = "cl";
+  const precioDe = (k) => (region === "int" ? PLANES[k]?.usd : PLANES[k]?.cl) || 0;
 
   function llenarPlanes(elegido) {
     const actual = elegido || select.value;
-    select.replaceChildren(...PLANES[region].map(([v, t]) => new Option(t, v)));
-    if (PLANES[region].some(([v]) => v === actual)) select.value = actual;
+    const claves = Object.keys(PLANES).filter((k) => precioDe(k));
+    select.replaceChildren(...claves.map((k) => new Option(region === "int"
+      ? `${PLANES[k].nombre} · US$${PLANES[k].usd} / mes`
+      : `${PLANES[k].nombre} · ${clp(PLANES[k].cl - DESC)} el primer mes`, k)));
+    if (claves.includes(actual)) select.value = actual;
+    else if (actual && claves.includes(actual.replace(/-s$/, ""))) select.value = actual.replace(/-s$/, "");
     pintarResumen();
   }
+
+  // Tarjetas: cada una arma su plan con "1 o 2 canciones" y la sesión opcional.
+  const claveTarjeta = (card) => {
+    const n = card.querySelector(".ic-seg [aria-checked=true]")?.dataset.n || "1";
+    const ses = region === "cl" && card.querySelector("[data-sesion]")?.checked;
+    return `${card.dataset.base}-${n}${ses ? "-s" : ""}`;
+  };
+  function pintarTarjetas() {
+    for (const card of $$(".ic-plan[data-base]")) {
+      const k = claveTarjeta(card), p = PLANES[k], n = k.split("-")[1];
+      card.querySelector("[data-canciones]").textContent = n === "2" ? "2 canciones al mes" : "1 canción al mes";
+      const caja = card.querySelector(".ic-price");
+      if (region === "int") {
+        caja.querySelector(".ic-first").textContent = "Precio fundador";
+        caja.querySelector(".ic-was").textContent = "";
+        caja.querySelector("b").textContent = `US$${p.usd}`;
+        caja.querySelector("small").textContent = "al mes · remoto";
+      } else {
+        caja.querySelector(".ic-first").textContent = "Fundador · 1er mes −$10.000";
+        caja.querySelector(".ic-was").textContent = clp(p.cl);
+        caja.querySelector("b").textContent = clp(p.cl - DESC);
+        caja.querySelector("small").textContent = `luego ${clp(p.cl)} CLP / mes`;
+      }
+    }
+    for (const el of $$("[data-solo]")) el.hidden = el.dataset.solo !== region;
+  }
+  for (const card of $$(".ic-plan[data-base]")) {
+    const seg = card.querySelector(".ic-seg");
+    seg.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-n]"); if (!b) return;
+      for (const x of seg.querySelectorAll("[data-n]")) x.setAttribute("aria-checked", String(x === b));
+      pintarTarjetas();
+    });
+    seg.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const otro = seg.querySelector("[aria-checked=false]"); otro.click(); otro.focus();
+    });
+    card.querySelector("[data-sesion]")?.addEventListener("change", pintarTarjetas);
+  }
   function pintarResumen() {
-    const nombre = select.selectedOptions[0]?.text.split(" · ")[0] || "";
-    const base = PRECIO[region][select.value];
+    const nombre = PLANES[select.value]?.nombre || "";
+    const base = precioDe(select.value);
     const pagar = $("#ic-pagar");
     if (pagar) pagar.textContent = region === "cl" && pagoDirecto && base ? `Pagar ${clp(base - 10000)} y empezar` : "Reservar mi membresía";
     for (const el of $$("[data-modo]")) el.hidden = el.dataset.modo !== (region === "cl" && pagoDirecto ? "pago" : "reserva") || !(el.dataset.region || region).includes(region);
     if (!base) { resumen.replaceChildren(); return; }
     const b = document.createElement("b"); b.textContent = nombre;
-    if (region === "int") { resumen.replaceChildren(b, `Desde US$${base} al mes · remoto`); return; }
+    if (region === "int") { resumen.replaceChildren(b, `US$${base} al mes · remoto · precio fundador`); return; }
     const s = document.createElement("s"); s.textContent = clp(base);
     resumen.replaceChildren(b, s, `${clp(base - 10000)} el primer mes · luego ${clp(base)} / mes`);
   }
@@ -44,10 +88,10 @@
   function ponerRegion(r, { plan } = {}) {
     region = r === "int" ? "int" : "cl";
     for (const b of $$(".ic-switch [data-region]")) b.setAttribute("aria-checked", String(b.dataset.region === region));
-    for (const el of $$("[data-plans]")) el.hidden = el.dataset.plans !== region;
     for (const el of $$("[data-nota]")) el.hidden = el.dataset.nota !== region;
     const radio = form.querySelector(`input[name=region][value=${region}]`);
     if (radio) radio.checked = true;
+    pintarTarjetas();
     llenarPlanes(plan);
   }
 
@@ -60,7 +104,7 @@
   });
   $$("input[name=region]", form).forEach((r) => r.addEventListener("change", () => ponerRegion(r.value)));
   $$("[data-elegir]").forEach((b) => b.addEventListener("click", () => {
-    ponerRegion(region, { plan: b.dataset.elegir });
+    ponerRegion(region, { plan: claveTarjeta(b.closest(".ic-plan")) });
     $("#postular").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setTimeout(() => form.querySelector("[name=nombre]").focus({ preventScroll: true }), 500);
   }));
@@ -72,6 +116,23 @@
     fetch("/api/geo", { cache: "no-store" }).then((r) => r.json()).then(({ country }) => {
       if (country && country !== "CL") ponerRegion("int");
     }).catch(() => {});
+  }
+
+  // Playlist de producciones: Spotify se incrusta; cualquier otro link se muestra como botón.
+  const pl = $("#playlist"), plUrl = (pl?.dataset.playlist || "").trim();
+  if (pl && /^https:\/\//.test(plUrl)) {
+    const caja = $(".ic-pl-embed", pl), sp = plUrl.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?playlist\/([A-Za-z0-9]+)/);
+    if (sp) {
+      const f = document.createElement("iframe");
+      Object.assign(f, { src: `https://open.spotify.com/embed/playlist/${sp[1]}?theme=0`, loading: "lazy", title: "Playlist de producciones de icycold" });
+      f.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture");
+      caja.append(f);
+    } else {
+      const a = document.createElement("a");
+      Object.assign(a, { href: plUrl, target: "_blank", rel: "noopener noreferrer", className: "ic-btn ic-btn-line", textContent: "Escuchar la playlist" });
+      caja.append(a);
+    }
+    caja.hidden = false; $(".ic-pl-pronto", pl).hidden = true;
   }
 
   // Barra fija con el precio: aparece pasado el inicio y se esconde en membresías, el formulario, el cierre y el pie.
