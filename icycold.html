@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/icycold.css?v=20261201b">
+<link rel="stylesheet" href="/icycold.css?v=20261201c">
 </head>
 <body>
 <a href="#contenido" class="ic-skip">Ir al contenido</a>
@@ -205,7 +205,14 @@
                 <button type="button" class="ic-btn ic-btn-sm" data-comprar>Comprar · <span data-bt="precio"></span></button>
               </div>
             </div>
-            <form class="bt-checkout" id="bt-checkout" hidden novalidate>
+            <form class="bt-checkout" id="bt-checkout" hidden novalidate role="dialog" aria-modal="true" aria-labelledby="bt-co-h">
+              <div class="bt-co-cab">
+                <div>
+                  <p class="ic-index" id="bt-co-eyebrow">Checkout</p>
+                  <h4 id="bt-co-h"></h4>
+                </div>
+                <button type="button" class="bt-co-x" id="bt-co-x" aria-label="Cerrar">×</button>
+              </div>
               <p class="bt-co-titulo" id="bt-co-titulo"></p>
               <div class="bt-co-campos">
                 <label>Tu nombre<input name="nombre" maxlength="80" autocomplete="name" required></label>
@@ -218,9 +225,11 @@
               </div>
               <div class="bt-co-total"><span id="bt-co-detalle"></span><b id="bt-co-monto"></b></div>
               <div class="bt-lock-btns">
-                <button type="submit" class="ic-btn ic-btn-sm" id="bt-co-pagar">Pagar</button>
-                <button type="button" class="ic-btn ic-btn-sm ic-btn-line" id="bt-co-volver">Volver</button>
+                <button type="submit" class="ic-btn" id="bt-co-pagar">Pagar</button>
+                <button type="button" class="ic-btn ic-btn-line" id="bt-co-volver">Volver</button>
               </div>
+              <p class="bt-co-msg" id="bt-co-msg" role="status" aria-live="polite"></p>
+              <p class="bt-co-fine">Pago seguro con Flow o Mercado Pago: tus datos de pago no pasan por iceroom. Lo que compras te llega al correo.</p>
             </form>
             <p class="bt-nota" id="bt-nota" hidden></p>
           </div>
@@ -362,6 +371,6 @@
   <nav aria-label="Enlaces"><a href="/">Tienda iceroom</a><a href="https://www.instagram.com/icycoldcl/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="mailto:soporte@iceroom.cl">soporte@iceroom.cl</a></nav>
 </footer>
 
-<script src="/icycold.js?v=20261201b" defer></script>
+<script src="/icycold.js?v=20261201c" defer></script>
 </body>
 </html>

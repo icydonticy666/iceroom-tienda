@@ -261,6 +261,44 @@ h1,h2,h3{margin:0;font-weight:700}
 .bt-co-medios{display:flex;gap:6px 16px;flex-wrap:wrap}
 .bt-co-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:8px;border-top:1px solid var(--bt-linea);font-size:12px;color:var(--bt-sub)}
 .bt-co-total b{font:800 24px/1 var(--display);color:#fff;letter-spacing:.02em}
+/* Checkout como ventana: centrada, grande, fondo de la página desenfocado y estética sobria (sin el violeta del reproductor) */
+.bt-modal-abierto{overflow:hidden}
+.bt-modal-abierto .ic-bar,.bt-modal-abierto .ic-top{visibility:hidden}
+.bt-lock.is-modal{position:fixed;inset:0;z-index:80;max-height:none;overflow:auto;display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  border:0;border-radius:0;box-shadow:none;background:#05050599;-webkit-backdrop-filter:blur(18px) saturate(120%);backdrop-filter:blur(18px) saturate(120%);animation:bt-fondo .25s ease both}
+.is-modal .bt-checkout{width:min(620px,100%);gap:18px;padding:clamp(22px,4vw,36px);border:1px solid var(--line-2);border-radius:22px;background:var(--bg-2);color:var(--text);box-shadow:0 30px 80px #000c;animation:bt-sube .3s cubic-bezier(.2,.7,.2,1) both}
+.is-modal .bt-nota{display:none!important}
+.bt-co-cab{display:flex;justify-content:space-between;align-items:start;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.bt-co-cab h4{margin:8px 0 0;font:800 clamp(30px,4.4vw,44px)/.95 var(--display);text-transform:uppercase;letter-spacing:.01em}
+.bt-co-x{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);background:none;color:var(--text);font-size:22px;line-height:1;cursor:pointer}
+.bt-co-x:hover{border-color:var(--text)}
+.is-modal .bt-co-titulo{font-size:15px!important;color:var(--text-2)!important}
+.is-modal .bt-co-campos{gap:12px}
+.is-modal .bt-checkout label{font-size:13px;color:var(--text-2);gap:7px}
+.is-modal .bt-checkout input[type=email],.is-modal .bt-checkout input:not([type]){min-height:50px;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--bg);color:var(--text);font-size:16px}
+.is-modal .bt-checkout input:focus{border-color:var(--text)}
+.is-modal .bt-co-stems{padding:14px 16px;border:1px solid var(--line-2);border-radius:12px;color:var(--text)!important;font-size:14px!important}
+.is-modal .bt-co-medios{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.is-modal .bt-co-medios label{padding:15px 16px;border:1px solid var(--line-2);border-radius:12px;color:var(--text)!important;font-size:14px!important;transition:border-color .2s,background .2s}
+.is-modal .bt-co-medios label:has(input:checked){border-color:var(--text);background:#ffffff08}
+.is-modal .bt-co-stems input,.is-modal .bt-co-medios input{accent-color:var(--text);width:18px;height:18px}
+.is-modal .bt-co-total{padding:16px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--text-2)}
+.is-modal .bt-co-total b{font-size:40px;color:var(--text)}
+.is-modal .bt-lock-btns{display:grid;grid-template-columns:1fr auto;gap:10px}
+.is-modal .bt-lock-btns .ic-btn{min-height:54px}
+.is-modal .ic-btn-line{color:var(--text);border-color:var(--line-2)}
+.is-modal .ic-btn-line:hover{background:var(--text);color:#0b0b0b}
+.bt-co-msg{margin:0;min-height:1.2em;font-size:13px;color:#ff9d94}
+.bt-co-msg:empty{display:none}
+.bt-co-fine{margin:0;font-size:12px;color:var(--text-3);text-align:center}
+.bt-lock:not(.is-modal) .bt-co-fine,.bt-lock:not(.is-modal) .bt-co-cab{display:none}
+@keyframes bt-fondo{from{opacity:0}to{opacity:1}}
+@keyframes bt-sube{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@media (max-width:560px){
+  .is-modal .bt-co-medios,.is-modal .bt-lock-btns{grid-template-columns:1fr}
+  .bt-lock.is-modal{place-items:end center}
+}
+@media (prefers-reduced-motion:reduce){.bt-lock.is-modal,.is-modal .bt-checkout{animation:none}}
 .bt-aviso{margin:0 0 10px;padding:10px 14px;border-radius:10px;background:#ff6fd81f;border:1px solid #ff6fd859;color:var(--text);font-size:14px}
 .bt-lock{max-height:calc(100% - 60px);overflow:auto}
 @media (max-width:560px){.bt-co-campos{grid-template-columns:1fr}}

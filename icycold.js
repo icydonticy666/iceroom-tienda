@@ -170,6 +170,11 @@
     $("#bt-play").setAttribute("aria-label", audio.paused ? "Reproducir" : "Pausar");
   }
   function panel(vista) {
+    // El checkout se abre como ventana centrada sobre la página (fondo desenfocado); lo demás, dentro del reproductor.
+    const modal = vista === "checkout";
+    $("#bt-lock").classList.toggle("is-modal", modal);
+    document.documentElement.classList.toggle("bt-modal-abierto", modal);
+    $("#bt-co-msg").textContent = "";
     $("#bt-lock").hidden = !vista;
     $("#bt-invita").hidden = vista !== "invita";
     $("#bt-checkout").hidden = vista !== "checkout";
@@ -218,7 +223,11 @@
   audio.addEventListener("pause", marcar);
 
   // Checkout: en pesos con Flow o Mercado Pago. Afuera, el abono va a Payhip (PayPal) y la compra por DM.
-  function nota(texto) { const n = $("#bt-nota"); n.hidden = false; n.textContent = texto; }
+  function nota(texto) {
+    if (!$("#bt-checkout").hidden) { $("#bt-co-msg").textContent = texto; return; }
+    const n = $("#bt-nota"); n.hidden = false; n.textContent = texto;
+  }
+  const cerrarCheckout = () => panel(bloqueados.has(actual) ? "invita" : null);
   function abrirCheckout(tipo) {
     modoCompra = tipo;
     const b = catalogo.beats[actual];
@@ -229,6 +238,8 @@
       return;
     }
     panel("checkout");
+    $("#bt-co-eyebrow").textContent = `Checkout · ${catalogo.drop || "beats"}`;
+    $("#bt-co-h").textContent = tipo === "abono" ? "Abono · 7 días de escucha" : `Comprar ${b.titulo}`;
     $("#bt-co-titulo").textContent = tipo === "abono"
       ? "Escucha todos los beats completos por 7 días. Si compras uno en ese plazo, se descuenta."
       : `Compra exclusiva de ${b.titulo}: sale del catálogo y te llega por correo.`;
@@ -253,7 +264,10 @@
     $("#bt-next").addEventListener("click", () => saltar(1));
     $("[data-abono]", bt).addEventListener("click", () => abrirCheckout("abono"));
     $("#bt-invita [data-comprar]").addEventListener("click", () => abrirCheckout("compra"));
-    $("#bt-co-volver").addEventListener("click", () => panel(bloqueados.has(actual) ? "invita" : null));
+    $("#bt-co-volver").addEventListener("click", cerrarCheckout);
+    $("#bt-co-x").addEventListener("click", cerrarCheckout);
+    $("#bt-lock").addEventListener("click", (e) => { if (e.target === e.currentTarget && e.currentTarget.classList.contains("is-modal")) cerrarCheckout(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#bt-checkout").hidden) cerrarCheckout(); });
     $("#bt-checkout [name=stems]").addEventListener("change", pintarTotal);
     $("#bt-checkout").addEventListener("submit", async (e) => {
       e.preventDefault();
