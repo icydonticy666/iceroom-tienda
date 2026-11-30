@@ -55,7 +55,7 @@ h1,h2,h3{margin:0;font-weight:700}
 .ic-cta{display:flex;align-items:center;gap:28px;margin-top:22px;flex-wrap:wrap}
 .ic-hero-photo{margin:0;border-radius:var(--r);overflow:hidden;aspect-ratio:5/6;max-height:620px;background:var(--bg-2)}
 .ic-hero-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;filter:grayscale(1) contrast(1.05)}
-.ic-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);margin:clamp(8px,2vw,20px) 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ic-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);margin:clamp(8px,2vw,20px) 0 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .ic-stats>div{display:flex;flex-direction:column-reverse;padding:20px 22px 18px;border-left:1px solid var(--line)}
 .ic-stats>div:first-child{border-left:0;padding-left:0}
 .ic-stats dd{margin:0;font:800 clamp(32px,3.6vw,46px)/1 var(--display);letter-spacing:.005em;font-variant-numeric:tabular-nums}
@@ -66,6 +66,13 @@ h1,h2,h3{margin:0;font-weight:700}
 .ic-head{margin-bottom:28px}
 .ic-head h2,.ic-apply h2{font:700 clamp(30px,4vw,50px)/1.02 var(--body);letter-spacing:-.045em;margin-top:10px}
 .ic-head-row{display:flex;justify-content:space-between;align-items:end;gap:20px 32px;flex-wrap:wrap}
+
+/* La idea: por qué nace y por qué se postula */
+.ic-idea-grid{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
+.ic-idea-grid>div{padding:22px 24px 4px 0}
+.ic-idea-grid>div+div{padding-left:24px;border-left:1px solid var(--line)}
+.ic-idea-grid h3{font:800 22px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.ic-idea-grid p{margin:10px 0 0;color:var(--text-2);font-size:15px;max-width:38ch}
 
 /* Membresías */
 .ic-switch{display:inline-flex;padding:4px;border:1px solid var(--line-2);border-radius:999px;background:var(--bg-2)}
@@ -234,9 +241,9 @@ h1,h2,h3{margin:0;font-weight:700}
   .ic-hero{grid-template-columns:1fr;padding-top:24px}
   .ic-hero-photo{order:-1;aspect-ratio:16/12;max-height:56vh}
   .ic-hero-photo img{object-position:50% 25%}
-  .ic-stats{grid-template-columns:1fr 1fr}
-  .ic-stats>div:nth-child(3){border-left:0;padding-left:0}
-  .ic-stats>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .ic-idea-grid{grid-template-columns:1fr}
+  .ic-idea-grid>div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}
+  .ic-idea-grid>div{padding-bottom:18px}
   .ic-credits{text-align:left}
   .ic-plans,.ic-plans-3{grid-template-columns:1fr 1fr}
   .ic-perks{grid-template-columns:1fr}
@@ -254,7 +261,6 @@ h1,h2,h3{margin:0;font-weight:700}
   .ic-top{padding-left:16px}
   .ic-word{font-size:clamp(56px,17vw,80px)}
   .ic-stats>div{padding:16px 12px 14px}
-  .ic-stats>div:nth-child(2n){padding-right:0}
   .ic-plans,.ic-plans-3{grid-template-columns:1fr}
   .ic-work{grid-template-columns:1fr 1fr;gap:8px}
   .ic-card{aspect-ratio:3/4}

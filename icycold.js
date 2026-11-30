@@ -17,7 +17,6 @@
     if (b.sesion) PLANES[`${base}-${n}-s`] = { nombre: `${nombre} + sesión`, cl: b.cl[n - 1] + SESION, usd: null };
   }
   const clp = (n) => "$" + n.toLocaleString("es-CL");
-  let pagoDirecto = false; // se abre cuando /api/icycold-suscribir confirma que los planes existen en Flow
   const form = $("#ic-form"), select = $("#ic-plan"), resumen = $("#ic-sum");
   let region = "cl";
   const precioDe = (k) => (region === "int" ? PLANES[k]?.usd : PLANES[k]?.cl) || 0;
@@ -75,9 +74,6 @@
   function pintarResumen() {
     const nombre = PLANES[select.value]?.nombre || "";
     const base = precioDe(select.value);
-    const pagar = $("#ic-pagar");
-    if (pagar) pagar.textContent = region === "cl" && pagoDirecto && base ? `Pagar ${clp(base - 10000)} y empezar` : "Reservar mi membresía";
-    for (const el of $$("[data-modo]")) el.hidden = el.dataset.modo !== (region === "cl" && pagoDirecto ? "pago" : "reserva") || !(el.dataset.region || region).includes(region);
     if (!base) { resumen.replaceChildren(); return; }
     const b = document.createElement("b"); b.textContent = nombre;
     if (region === "int") { resumen.replaceChildren(b, `US$${base} al mes · remoto · precio fundador`); return; }
@@ -156,65 +152,84 @@
     revisar();
   }
 
-  fetch("/api/icycold-suscribir", { cache: "no-store" }).then((r) => r.json()).then((j) => {
-    pagoDirecto = Boolean(j.directo); pintarResumen();
-  }).catch(() => {});
-
   // Vuelta del pago con Flow (/api/icycold-flow-tarjeta redirige con ?pago=…)
-  const listo = $("#ic-done");
+  const listo = $("#ic-done"), cajaPago = $("#ic-pago");
   function mostrarListo(indice, titulo, texto) {
-    form.hidden = true;
+    form.hidden = true; cajaPago.hidden = true;
     listo.querySelector(".ic-index").textContent = indice;
     listo.querySelector("h2").textContent = titulo;
     listo.querySelector(".ic-sub").textContent = texto;
     listo.hidden = false;
   }
-  const pago = new URLSearchParams(location.search).get("pago");
+  const params = new URLSearchParams(location.search);
+  const pago = params.get("pago");
   if (pago) {
     const msg = $(".ic-msg", form);
     if (pago === "ok") mostrarListo("Pago aprobado", "Bienvenido a ICYCOLD.", "Tu membresía está activa. Te llegó un correo con el comprobante y te escribo por ahí para partir con tu primera canción.");
     else if (pago === "pendiente") mostrarListo("Pago en revisión", "Tu pago se está procesando.", "Flow lo está confirmando. Apenas se apruebe te escribo por correo; no hace falta que pagues de nuevo.");
     else {
       msg.className = "ic-msg error";
-      msg.textContent = pago === "rechazado" ? "Tu banco rechazó el cobro. Prueba con otra tarjeta."
-        : pago === "sin-tarjeta" ? "No se registró la tarjeta. Inténtalo de nuevo."
-        : "No pudimos completar el pago. Inténtalo de nuevo o escríbenos a soporte@iceroom.cl.";
+      msg.textContent = pago === "rechazado" ? "Tu banco rechazó el cobro. Vuelve a abrir el link de tu correo y prueba con otra tarjeta."
+        : pago === "sin-tarjeta" ? "No se registró la tarjeta. Vuelve a abrir el link de tu correo e inténtalo de nuevo."
+        : "No pudimos completar el pago. Vuelve a abrir el link de tu correo o escríbenos a soporte@iceroom.cl.";
     }
     history.replaceState(null, "", location.pathname + "#postular");
   }
 
-  // Pago directo (Chile, Flow) o reserva (internacional)
+  // Link de pago personal (llega por correo cuando icycold acepta la postulación): ?pagar=<id>.<firma>
+  const linkPago = params.get("pagar");
+  if (linkPago) {
+    form.hidden = true; cajaPago.hidden = false;
+    const msg = $("#ic-pago-msg"), boton = $("#ic-pago-btn"), sum = $("#ic-pago-sum");
+    boton.disabled = true; msg.textContent = "Revisando tu link…";
+    requestAnimationFrame(() => $("#postular").scrollIntoView());
+    fetch(`/api/icycold-suscribir?p=${encodeURIComponent(linkPago)}`, { cache: "no-store" }).then((r) => r.json()).then((j) => {
+      if (!j.valido) { msg.className = "ic-msg error"; msg.textContent = "Este link de pago no es válido o ya no está activo. Escríbenos a soporte@iceroom.cl."; return; }
+      if (!j.directo) { msg.className = "ic-msg error"; msg.textContent = "El pago con tarjeta no está disponible en este momento. Escríbenos a soporte@iceroom.cl."; return; }
+      $("#ic-pago-titulo").textContent = `Hola ${j.nombre}, paga tu primer mes`;
+      const b = document.createElement("b"); b.textContent = j.plan;
+      const s = document.createElement("s"); s.textContent = clp(j.precio);
+      sum.replaceChildren(b, s, `${clp(j.primerMes)} el primer mes · luego ${clp(j.precio)} / mes`);
+      boton.textContent = `Pagar ${clp(j.primerMes)} y empezar`;
+      boton.disabled = false; msg.textContent = "";
+    }).catch(() => { msg.className = "ic-msg error"; msg.textContent = "No pudimos revisar tu link. Recarga la página."; });
+    boton.addEventListener("click", async () => {
+      boton.disabled = true; msg.className = "ic-msg"; msg.textContent = "Conectando con Flow…";
+      try {
+        const r = await fetch("/api/icycold-suscribir", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ p: linkPago }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "No se pudo abrir el pago. Intenta de nuevo.");
+        if (!/^https:\/\/(www|sandbox)\.flow\.cl\//.test(j.url || "")) throw new Error("No se pudo abrir el pago. Intenta de nuevo.");
+        location.href = j.url;
+      } catch (err) { msg.className = "ic-msg error"; msg.textContent = err.message; boton.disabled = false; }
+    });
+  }
+
+  // Postulación (Chile e internacional). El pago llega después, con el link personal.
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const msg = $(".ic-msg", form), boton = $("button[type=submit]", form);
     const datos = Object.fromEntries(new FormData(form).entries());
     msg.className = "ic-msg";
     $$("[aria-invalid]", form).forEach((el) => el.removeAttribute("aria-invalid"));
-    const directo = region === "cl" && pagoDirecto;
-    const campos = directo ? ["nombre", "email"] : ["nombre", "email", "musica"];
-    const faltan = campos.map((n) => form.elements[n]).filter((el) => !el.value.trim() || !el.checkValidity());
+    const faltan = ["nombre", "email", "musica"].map((n) => form.elements[n]).filter((el) => !el.value.trim() || !el.checkValidity());
     if (faltan.length) {
       faltan.forEach((el) => el.setAttribute("aria-invalid", "true"));
       msg.className = "ic-msg error";
-      msg.textContent = directo ? "Completa tu nombre y un correo válido." : "Completa tu nombre, un correo válido y un link a tu música.";
+      msg.textContent = "Completa tu nombre, un correo válido y un link a tu música.";
       faltan[0].focus();
       return;
     }
-    boton.disabled = true; msg.textContent = directo ? "Conectando con Flow…" : "Enviando…";
-    let seVa = false;
+    boton.disabled = true; msg.textContent = "Enviando…";
     try {
-      const r = await fetch(directo ? "/api/icycold-suscribir" : "/api/icycold-postulacion", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(datos) });
+      const r = await fetch("/api/icycold-postulacion", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(datos) });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || "No se pudo enviar. Intenta de nuevo.");
-      if (directo) {
-        if (!/^https:\/\/(www|sandbox)\.flow\.cl\//.test(j.url || "")) throw new Error("No se pudo abrir el pago. Intenta de nuevo.");
-        seVa = true; location.href = j.url; return;
-      }
       form.hidden = true;
       listo.hidden = false; listo.focus();
     } catch (err) {
       msg.className = "ic-msg error"; msg.textContent = err.message;
-    } finally { if (!seVa) boton.disabled = false; }
+    } finally { boton.disabled = false; }
   });
 
   // Animaciones de entrada

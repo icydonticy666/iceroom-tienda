@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/icycold.css?v=20261130a">
+<link rel="stylesheet" href="/icycold.css?v=20261130b">
 </head>
 <body>
 <a href="#contenido" class="ic-skip">Ir al contenido</a>
@@ -32,6 +32,7 @@
   <a class="ic-home" href="/" aria-label="Volver a la tienda iceroom"><svg viewBox="0 0 84 81" aria-hidden="true"><path d="M16 0H68L84 26L42 81L0 26Z" fill="currentColor"/></svg><span>iceroom</span></a>
   <span class="ic-tab" aria-hidden="true">/ ICYCOLD<sup>®</sup></span>
   <nav class="ic-nav" aria-label="Secciones">
+    <a href="#idea">La idea</a>
     <a href="#membresias">Membresías</a>
     <a href="#trabajo">Experiencia</a>
     <a href="#como">Cómo funciona</a>
@@ -45,7 +46,7 @@
       <p class="ic-kicker">Membresías de producción · Santiago, Chile</p>
       <h1 class="ic-word" aria-label="ICYCOLD"><span>ICY</span><span>COLD</span></h1>
       <p class="ic-lead">Hagamos tu próximo disco.</p>
-      <p class="ic-sub">Trabaja directo con un artista y productor con más de 8 millones de streams y 130 lanzamientos. Cada mes, una canción nueva.</p>
+      <p class="ic-sub">Trabaja directo con un artista y productor con más de 8 millones de streams. Pocos artistas, una canción nueva cada mes.</p>
       <p class="ic-offer" data-nota="cl">Primer mes desde <b>$39.990</b> <span>· precio fundador</span></p>
       <p class="ic-offer" data-nota="int" hidden>Planes remotos desde <b>US$65</b> <span>al mes</span></p>
       <div class="ic-cta">
@@ -58,17 +59,28 @@
     </figure>
     <dl class="ic-stats">
       <div><dt>Streams en total</dt><dd>+8M</dd></div>
-      <div><dt>Lanzamientos</dt><dd>+130</dd></div>
       <div><dt>Oyentes mensuales</dt><dd>+22K</dd></div>
       <div><dt>Personas en el Caupolicán</dt><dd>+5.000</dd></div>
     </dl>
+  </section>
+
+  <section class="ic-section ic-idea" id="idea">
+    <header class="ic-head">
+      <p class="ic-index">Por qué ICYCOLD</p>
+      <h2>Menos artistas. Más tiempo para cada uno.</h2>
+    </header>
+    <div class="ic-idea-grid">
+      <div><h3>Por qué nace</h3><p>Una canción suelta se olvida rápido. Quiero acompañar a pocos artistas mes a mes, con un trabajo hecho a la medida de cada uno, y construir juntos un catálogo que crezca.</p></div>
+      <div><h3>Por qué postular</h3><p>Cada canción la trabajo yo, así que los cupos son pocos. Escucho tu música antes de aceptar para estar seguro de que puedo aportarte de verdad.</p></div>
+      <div><h3>A quién busco</h3><p>Artistas con proyección y ganas de lanzar seguido. No importa cuántos oyentes tienes hoy, sino hacia dónde vas.</p></div>
+    </div>
   </section>
 
   <section class="ic-section" id="membresias">
     <header class="ic-head ic-head-row">
       <div>
         <p class="ic-index">01 — Membresías</p>
-        <h2>Elige tu plan y empieza este mes.</h2>
+        <h2>Elige tu plan y postula.</h2>
         <p class="ic-sub">¿Ya tienes beat? Mezcla. ¿Necesitas uno? De mi catálogo o hecho para ti.</p>
       </div>
       <div class="ic-switch" role="radiogroup" aria-label="Dónde estás">
@@ -173,16 +185,24 @@
   <section class="ic-section ic-apply" id="postular">
     <div class="ic-apply-side" id="como">
       <p class="ic-index">03 — Cómo funciona</p>
-      <h2>Pagas el primer mes y partimos.</h2>
+      <h2>Postulas, te escucho y partimos.</h2>
       <ol class="ic-steps">
-        <li><b>01</b><div><h3>Eliges tu plan y pagas</h3><p>Tu nombre, tu correo y el primer mes con tarjeta, vía Flow. En Chile va con $10.000 de descuento.</p></div></li>
-        <li><b>02</b><div><h3>Partimos</h3><p>Te escribo para empezar tu primera canción. Si tu proyecto no calza, te devuelvo el 100% dentro de 48 horas.</p></div></li>
-        <li><b>03</b><div><h3>Una canción al mes</h3><p>Grabamos, producimos y mezclamos tu canción del mes. Al siguiente, la que viene.</p></div></li>
-        <li><b>04</b><div><h3>Se renueva solo</h3><p>Desde el segundo mes se cobra el precio normal a tu tarjeta. Para cancelar, me escribes.</p></div></li>
+        <li><b>01</b><div><h3>Postulas</h3><p>Eliges tu plan y me dejas un link a tu música. No se cobra nada.</p></div></li>
+        <li><b>02</b><div><h3>Te escucho</h3><p>Escucho tu música yo mismo y te respondo por correo en un máximo de 48 horas.</p></div></li>
+        <li><b>03</b><div><h3>Pagas con tu link</h3><p>Si calzamos, te llega un link personal para pagar el primer mes: tarjeta vía Flow en Chile, PayPal fuera.</p></div></li>
+        <li><b>04</b><div><h3>Una canción al mes</h3><p>Trabajamos tu canción del mes. Desde el segundo mes se cobra solo, y cancelas cuando quieras.</p></div></li>
       </ol>
     </div>
+    <div class="ic-form" id="ic-pago" hidden>
+      <p class="ic-index">Tu cupo está reservado</p>
+      <p class="ic-form-title" id="ic-pago-titulo">Paga tu primer mes</p>
+      <div class="ic-sum" id="ic-pago-sum" aria-live="polite"></div>
+      <button class="ic-btn ic-btn-wide" type="button" id="ic-pago-btn">Pagar y empezar</button>
+      <p class="ic-msg" id="ic-pago-msg" role="status" aria-live="polite"></p>
+      <p class="ic-fine">Pago con tarjeta vía Flow. Desde el segundo mes se cobra el precio normal cada mes, hasta que canceles. Garantía: si tu proyecto no calza, te devuelvo el 100% dentro de 48 horas.</p>
+    </div>
     <form class="ic-form" id="ic-form" novalidate>
-      <p class="ic-form-title">Empieza tu membresía</p>
+      <p class="ic-form-title">Postula a ICYCOLD</p>
       <fieldset class="ic-region">
         <legend>Dónde estás</legend>
         <label><input type="radio" name="region" value="cl" checked> Chile</label>
@@ -195,19 +215,17 @@
         <label>Correo<input name="email" type="email" required maxlength="160" autocomplete="email"></label>
       </div>
       <label>Nombre artístico o @ de Instagram<input name="artista" maxlength="120" placeholder="@tuartista"></label>
-      <label><span>Link a tu música <small data-modo="pago" hidden>(opcional)</small></span><input name="musica" maxlength="600" placeholder="Spotify, YouTube, SoundCloud o Drive"></label>
+      <label><span>Link a tu música</span><input name="musica" required maxlength="600" placeholder="Spotify, YouTube, SoundCloud o Drive"></label>
       <label><span>¿Qué quieres lograr? <small>(opcional)</small></span><textarea name="objetivo" maxlength="2000" rows="4" placeholder="Tu próximo single, un EP, encontrar tu sonido…"></textarea></label>
       <label class="ic-trap" aria-hidden="true">Web<input name="web" tabindex="-1" autocomplete="off"></label>
-      <button class="ic-btn ic-btn-wide" type="submit" id="ic-pagar">Pagar y empezar</button>
+      <button class="ic-btn ic-btn-wide" type="submit" id="ic-pagar">Enviar postulación</button>
       <p class="ic-msg" role="status" aria-live="polite"></p>
-      <p class="ic-fine" data-modo="pago" data-region="cl" hidden>Pago con tarjeta vía Flow. Desde el segundo mes se cobra el precio normal cada mes, hasta que canceles. Garantía: si tu proyecto no calza, te devuelvo el 100% dentro de 48 horas.</p>
-      <p class="ic-fine" data-modo="reserva" data-region="cl" hidden>Hoy no se cobra nada: reservas tu cupo y te mando el link para pagar el primer mes por correo.</p>
-      <p class="ic-fine" data-modo="reserva" data-region="int" hidden>Fuera de Chile reservas tu cupo y te mando el link de pago (PayPal) por correo. Hoy no se cobra nada.</p>
+      <p class="ic-fine">Hoy no se cobra nada. Te respondo por correo en un máximo de 48 horas.</p>
     </form>
     <div class="ic-done" id="ic-done" hidden tabindex="-1">
-      <p class="ic-index">Reserva recibida</p>
-      <h2>Listo, ya tengo tu reserva.</h2>
-      <p class="ic-sub">Te mandé una copia a tu correo. Escucho tu música y te confirmo el cupo por ahí, con el link para pagar el primer mes.</p>
+      <p class="ic-index">Postulación recibida</p>
+      <h2>Listo, ya tengo tu postulación.</h2>
+      <p class="ic-sub">Te mandé una copia a tu correo. Escucho tu música y te respondo por ahí en un máximo de 48 horas. Si calzamos, en ese mismo correo te llega el link para pagar el primer mes.</p>
     </div>
   </section>
 
@@ -215,7 +233,8 @@
     <details><summary>¿Tengo que estar en Santiago?</summary><p>Solo si agregas la sesión en estudio o eliges Beat a medida en Chile. Mezcla y Beat de catálogo se trabajan a distancia.</p></details>
     <details><summary>¿Cuál es la diferencia entre beat de catálogo y a medida?</summary><p>Con el de catálogo eliges un beat que ya hice y lo adapto a tu canción. A medida, lo hago desde cero para ti, con una sesión por canción para encontrar tu sonido.</p></details>
     <details><summary>¿Qué es el precio fundador?</summary><p>Es el precio de lanzamiento. Si entras ahora, lo mantienes mientras tu membresía siga activa, aunque después suba para los nuevos.</p></details>
-    <details><summary>¿Cómo se paga?</summary><p>En Chile pagas el primer mes con tarjeta, vía Flow, y desde el segundo mes se cobra solo el precio normal cada mes. Fuera de Chile te mando el link de PayPal por correo.</p></details>
+    <details><summary>¿Por qué hay que postular?</summary><p>Porque cada canción la hago yo y tengo cupos limitados. Escucho tu música antes para asegurarme de que puedo aportarte de verdad. Postular no te compromete a nada.</p></details>
+    <details><summary>¿Cómo se paga?</summary><p>Si te acepto, te llega por correo un link personal. En Chile pagas el primer mes con tarjeta vía Flow y desde el segundo mes se cobra solo. Fuera de Chile te mando el link de PayPal.</p></details>
     <details><summary>¿Y si no es para mí?</summary><p>Si en las primeras 48 horas vemos que tu proyecto no calza, te devuelvo el 100% del primer mes. Para cancelar después, me escribes a soporte@iceroom.cl y no se te cobra el mes siguiente.</p></details>
     <details><summary>Vivo fuera de Chile, ¿puedo?</summary><p>Sí. Elige “Internacional”: son planes remotos con precio en dólares.</p></details>
     <details><summary>¿Y si solo necesito una mezcla o una plantilla?</summary><p>Para trabajos puntuales están la mezcla y la plantilla a tu voz en la <a href="/#servicios">tienda de iceroom</a>.</p></details>
@@ -224,7 +243,7 @@
     <h2>Tu próxima canción parte este mes.</h2>
     <p class="ic-sub" data-nota="cl">Primer mes desde $39.990 en Chile. Garantía de 48 horas.</p>
     <p class="ic-sub" data-nota="int" hidden>Planes remotos desde US$65 al mes.</p>
-    <a class="ic-btn" href="#membresias">Elegir mi membresía</a>
+    <a class="ic-btn" href="#membresias">Postular</a>
   </section>
 </main>
 
@@ -239,6 +258,6 @@
   <nav aria-label="Enlaces"><a href="/">Tienda iceroom</a><a href="https://www.instagram.com/icycoldcl/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="mailto:soporte@iceroom.cl">soporte@iceroom.cl</a></nav>
 </footer>
 
-<script src="/icycold.js?v=20261130a" defer></script>
+<script src="/icycold.js?v=20261130b" defer></script>
 </body>
 </html>

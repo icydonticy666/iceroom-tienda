@@ -33,11 +33,27 @@
       const botones = el('div', { class: 'pj-btns' });
       const responder = el('a', { class: 'pj-btn ghost', style: 'min-height:32px;padding:5px 12px', href: `mailto:${p.email}?subject=${encodeURIComponent('Tu postulación a ' + p.planNombre + ' · ICYCOLD')}`, text: 'Responder' });
       botones.append(responder);
-      for (const [estado, texto] of [['aceptada', 'Aceptar'], ['descartada', 'Descartar'], ['nueva', 'Volver a nuevas']]) {
+      if (p.linkPago) {
+        const copiar = el('button', { type: 'button', class: 'pj-btn ghost', style: 'min-height:32px;padding:5px 12px', text: 'Copiar link de pago' });
+        copiar.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(p.linkPago); copiar.textContent = 'Copiado'; }
+          catch { prompt('Link de pago de ' + p.nombre, p.linkPago); }
+        });
+        botones.append(copiar);
+      }
+      for (const [estado, texto] of [['aceptada', p.region === 'int' ? 'Aceptar (avisa por correo)' : 'Aceptar y enviar link de pago'], ['descartada', 'Descartar'], ['nueva', 'Volver a nuevas']]) {
         if (estado === (p.estado || 'nueva')) continue;
-        const b = el('button', { type: 'button', class: 'pj-btn ghost', style: 'min-height:32px;padding:5px 12px', text: texto });
+        const b = el('button', { type: 'button', class: 'pj-btn ' + (estado === 'aceptada' ? '' : 'ghost'), style: 'min-height:32px;padding:5px 12px', text: texto });
         b.addEventListener('click', async () => {
-          try { await api('PATCH', { id: p.id, estado }); p.estado = estado; pintar(); } catch (err) { alert(err.message); }
+          if (estado === 'aceptada' && !confirm(p.region === 'int'
+            ? `¿Aceptar a ${p.nombre}? Le llega un correo diciendo que le mandarás el link de PayPal.`
+            : `¿Aceptar a ${p.nombre}? Le llega por correo su link para pagar ${p.planNombre}.`)) return;
+          b.disabled = true;
+          try {
+            const r = await api('PATCH', { id: p.id, estado });
+            if (estado === 'aceptada' && r.enviado === false) alert('Quedó aceptada, pero el correo no salió. Copia el link de pago y mándaselo por DM.');
+            await cargar();
+          } catch (err) { alert(err.message); b.disabled = false; }
         });
         botones.append(b);
       }

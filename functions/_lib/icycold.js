@@ -57,6 +57,54 @@ export function unMesDespues(desde = new Date()) {
   return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, ultimo)).padStart(2, "0")}`;
 }
 
+// ─── Postulación → aceptada → link de pago personal (30-nov-2026) ───────────────────────────────
+// La página solo recibe postulaciones. Al aceptar una en /estudio, el artista recibe un link
+// iceroom.cl/icycold?pagar=<id>.<firma> que abre el pago de SU plan. La firma es HMAC(ORDER_SECRET).
+const b64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+export async function tablaPostulaciones(db) {
+  await db.prepare("CREATE TABLE IF NOT EXISTS membresia_postulaciones (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+    "creado TEXT NOT NULL, region TEXT NOT NULL, plan TEXT NOT NULL, nombre TEXT NOT NULL, email TEXT NOT NULL, " +
+    "artista TEXT, musica TEXT, objetivo TEXT, pais TEXT, estado TEXT NOT NULL DEFAULT 'nueva')").run();
+}
+
+async function firmaPostulacion(env, id) {
+  const secreto = String(env.ORDER_SECRET || "").trim();
+  if (!secreto) throw new Error("Falta ORDER_SECRET.");
+  const clave = await crypto.subtle.importKey("raw", new TextEncoder().encode(secreto), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const f = await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(`icycold-postulacion:${id}`));
+  return b64url(new Uint8Array(f).slice(0, 18));
+}
+
+export async function linkPago(env, origin, id) {
+  return `${origin}/icycold?pagar=${id}.${await firmaPostulacion(env, id)}`;
+}
+
+/** Devuelve la postulación aceptada de Chile que corresponde al valor "<id>.<firma>", o null. */
+export async function postulacionPorLink(env, valor) {
+  const m = /^(\d{1,9})\.([A-Za-z0-9_-]{20,40})$/.exec(String(valor || ""));
+  if (!m || !env.PAYMENTS_DB) return null;
+  const esperada = await firmaPostulacion(env, m[1]);
+  if (esperada.length !== m[2].length) return null;
+  let r = 0;
+  for (let i = 0; i < esperada.length; i++) r |= esperada.charCodeAt(i) ^ m[2].charCodeAt(i);
+  if (r !== 0) return null;
+  await tablaPostulaciones(env.PAYMENTS_DB);
+  const p = await env.PAYMENTS_DB.prepare("SELECT * FROM membresia_postulaciones WHERE id = ?1").bind(Number(m[1])).first();
+  return p && p.estado === "aceptada" && p.region === "cl" && PLANES[p.plan] ? p : null;
+}
+
+/** Aviso inmediato opcional: si existe el secreto ICYCOLD_DISCORD_WEBHOOK, publica el texto en ese canal. */
+export async function avisoInmediato(env, texto) {
+  const url = String(env.ICYCOLD_DISCORD_WEBHOOK || "").trim();
+  if (!/^https:\/\/(discord|discordapp)\.com\/api\/webhooks\//.test(url)) return;
+  try {
+    await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content: texto.slice(0, 1900) }) });
+  } catch (error) {
+    console.log(JSON.stringify({ icycold_discord_error: String(error?.message || error) }));
+  }
+}
+
 const ahora = () => new Date().toISOString();
 const llave = (env) => ({ apiKey: env.FLOW_API_KEY });
 
